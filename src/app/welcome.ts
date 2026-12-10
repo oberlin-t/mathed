@@ -2,7 +2,7 @@
 export const WELCOME = `# Welcome to mathed
 sum_(n=1)^oo 1/n^2 = pi^2/6
 integral_0^1 x^2 dif x = 1/3
-f(x) = cases(x^2 & x >= 0, -x & x < 0)
+f(x) = cases(x^2 & quad x >= 0, -x & quad x < 0)
 mat(1, 2; 3, 4)^(-1) = 1/(-2) mat(4, -2; -3, 1)
 frac(1, 1 + frac(1, 1 + frac(1, x))) = (x + 1)/(2x + 1)
 > The terms a_n tend to 0 when n grows, because abs(a_n) <= 1/n.
