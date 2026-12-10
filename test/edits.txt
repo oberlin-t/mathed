@@ -1,0 +1,561 @@
+1/2<BS>
+1/2<BS><BS>
+1/2<BS><BS><BS>
+1/<BS>
+1/<BS><BS>
+x^2<BS>
+x^2<BS><BS>
+x^2<BS><BS><BS>
+x^2y<BS>
+x^<BS>
+x_1<BS><BS>
+sin x<BS>
+sin x<BS><BS><BS><BS>
+2pix<BS><BS>
+2piix<BS><BS><BS>
+(a+b)<BS>
+(a+b)<BS><BS>
+(a+b<BS><BS>
+f(x)<BS><BS>
+frac(<BS>
+frac(a<BS><BS>
+frac(a,<BS>
+frac(a, b<BS><BS><BS>
+frac(a, b)<BS>
+a/b<L><BS>
+1/2<L><L><BS>
+1/2<L><L><DEL>
+x^2<L><L><DEL>
+x^2<L><DEL>
+"ab"<BS>
+"ab"<BS><BS>
+"ab<BS>
+"<BS>
+""<BS>
+sqrt(x)<BS>
+sqrt(x)<BS><BS>
+sqrt(<BS>
+sqrt()<BS>
+x^(a+b)<BS>
+x^(a+b)<BS><BS>
+x_(i+1)<BS><BS><BS>
+e^(-x^2)<BS>
+e^(-x^2<BS><BS>
+sum_(i=1)^n<BS>
+integral_0^1<BS><BS>
+abc<L><L><BS>
+abc<L><DEL><DEL>
+a b<BS>
+a  b<BS>
+x = 1<HOME>y
+x = 1<HOME><R>y
+x = 1<HOME><R><R><R>y
+1/2<HOME>x
+1/2<HOME><R><R>x
+1/2<L><L><L>x
+f(x)<L><L>y
+x^2<L><L>y
+x^2<L>y
+x^2<L>/
+x^2/
+x^2/3
+x^2+
+x^2 y
+x^2y
+x_1x_2
+e^pi
+e^p
+e^pix
+e^x+1
+e^(x+1)
+x^2^3
+x^(2)^3
+x^2_3
+x_1^2
+x_1^2y
+x_a^b
+x_1+2
+x_10
+x^10
+x^ab
+x^a b
+x^1.5
+f(x^2)
+f(x^2) + g(y_1)
+E[X^2]
+[0, 1/2]
+(1/2)
+(1/2+3)
+(1/2)+3
+f(1/2)
+f(1/(x+1))
+f(1/(x+1)^2)
+1/(x+1)^2
+1/x^2
+1/x^2+1
+1/2x
+1/2 x
+1/sin x
+1/sin x + 1
+1/partial x
+1/dif x
+sin x/x
+sin x/x+1
+sin(x)/x
+cos^2 x/2
+d/dx f
+d^2/dx^2
+partial^2 u/partial t^2
+(a+b)/(c+d)+1
+(a+b)/(c+d)^2
+a/b+c/d
+a/b/c
+a/b^2
+a/b_1
+2/3/4
+(
+((
+(()
+(a
+(a)
+(a))
+((a)
+a)
+a))
+[a
+[a]
+[a)]
+{a
+{a}
+frac(a, b
+frac(a, b)
+frac(a, b))
+frac(a, b)/c
+frac(a,<BS><BS>
+(x)(y)
+(x)(y)<BS>
+(x)(y)<BS><BS>
+a^(b^c)
+a^(b^(c))
+a^((b))
+a^(b)(c)
+x^(
+x^(<BS>
+x^(a<BS>
+x^((a)
+x^(a))
+x^(a)
+x^(a))<BS>
+x^((a))
+1/(
+1/(a
+1/(a)
+1/(a+b
+1/((a+b)
+1/(a+b))
+1/(a+b)^2
+1/((a+b)^2)
+sqrt(x)^2
+sqrt(x)/2
+sqrt(1/2)
+sqrt(1/2)+1
+root(3, 1/2)
+root(3, x)/2
+binom(n, k)
+binom(n, k)/2
+binom(n, 1/2)
+1/binom(n, k)
+1/2/
+1/2+1/3
+1/2 + 1/3
+1/2 1/3
+1/2*3
+1/2=3
+1/2<3
+1/2, 3
+1/2; 3
+1/2 | 3
+1/2|3
+1/2-3
+a|b
+P(A|B)
+P(A | B)
+|x|
+abs(x)
+|x| + |y|
+a, b
+a; b
+a,b
+a ,b
+a , b
+f(a, b)
+f(a,b)
+f(a,  b)
+frac(a,  b)
+frac(a ,b)
+frac(a,b)
+frac(a, b)
+frac(a, b) + frac(c, d)
+frac(frac(a, b), c)
+frac(a, frac(b, c))
+frac(a, b)^2
+frac(a, b)_2
+frac(a, b)!
+(frac(a, b))
+x!
+x!/y!
+n!/(k!)
+n!/k!(n-k)!
+n!^2
+(n!)^2
+x'
+x'/y
+x''
+x'^2
+f'(x)
+f'(x)^2
+f^2(x)
+f^(-1)(x)
+f_1(x)
+f_(1)(x)
+x_(1)
+x^(1)
+x_(ab)
+x_(a b)
+x^(a b)
+x_(a,b)
+x_(a, b)
+x_(1+2)
+x_(-1)
+x^(-1)
+x^-1
+x_-1
+x^+
+x^+y
+x^*
+x^* y
+x^2*y
+x*y
+x * y
+2*x
+x*2
+x* y
+x *y
+x*(y)
+(x)*y
+f*g
+f*(g)
+sin*x
+sin x*y
+-x*y
+x*-y
+x* -y
+x*+y
+x*y*z
+x**y
+x*
+*x
+x^*y
+x_*y
+A^T A
+A^(T) A
+A^-1 A
+mat(1, 2; 3, 4)
+mat(1, 2;<BS><BS>
+mat(1
+mat(1,
+mat(1, 2
+mat(1, 2;
+mat(1, 2; 3
+mat(a, b; c, d)^(-1)
+cases(x, x > 0; -x, x < 0)
+vec(1, 2, 3)
+>> hello
+>> x^2<L><L>y
+> Let pi be
+x = "ab<L>c
+<HOME>>> x<BS><BS>
+(x+1
+(x+1<R>
+(x+1<R><R>
+(x+1<TAB>
+(x+1)
+(x+1)<R>
+[0,1
+[0,1)
+[(a, b<R><R>
+[(a, b]
+sqrt(x<R>
+sqrt((x+1<R>
+1/(x+1
+1/((x+1
+1/((x+1)
+1/((x+1<R>
+1/((x+1<R><R>
+1/((x+1<TAB>
+e^((x+1)
+e^((x+1<TAB>
+f(x^2)
+f(x^2<R><R>
+f(x^2<TAB>
+frac(1, (a+b
+frac(1, (a+b)
+(x+1<BS>
+(<BS>
+((a+b<R><R>
+(a+b<L><R>
+(sum_k a_k<R>
+sum_(k=1<BS><BS>2)^n a_k
+x^2<BS><BS>3
+x^2<BS>3
+frac(a, b<BS>c)
+1/2<L><L>x
+a/b<TAB>c<TAB>d
+x^2+1<HOME>y
+x^2 y<L><L><L>z
+(a+b)^2<L><L><L>c
+sum_(i=1)^n<L><L>x
+e^(i theta)<BS><BS><BS><BS>
+(x+1<BS><BS>2
+x_1<R>y_2<R>z
+1/(x+1<R>+2
+a^b^c
+f(x)/g(x)
+sin x/x<L><L><L>cos
+[0,1<R>subset[0,2
+{x : x>0<R>
+abs(x<R>+abs(y<R>
+x^2<R>y<L><L><L>z
+mat(1,2;3,4)<L><L><L><L>9
+int_0^1<TAB><L>x
+a_1<BS><BS><BS>b
+x^(2)<BS>
+a/<BS>
+//
+x // y
+f(x<BS>y)
+(a<L>b)
+x_i^2 + y_j^2<L><L><L><L><L>q
+sqrt(x<R>+1
+integral_0^oo e^(-x^2) dif x<HOME>2
+a^2<HOME>1/
+x"abc"y<L><L>Z
+"if" x
+(((a)))
+a_b_c
+lim_(x->0)<L><L><L>y
+(x+1<R>^2
+(sum_k a_k<R>=0
+[0,1<TAB>x
+abs(x+1<R><R>
+(a+(b+c<R><R>d
+(a+[b+c
+f((x+1)<L><L><L><L><L>/
+1+2+3<HOME><R>/
+x+y<HOME>/
+x+y<HOME><R><R>/
+x^2+y^2<HOME><R><R><R>/
+(x+1)(x-1)<L>/
+(x+1)(x-1)<HOME>/
+x^(2)<L><BS>
+frac(a,b)<L><BS>
+frac(a, b)<HOME><R><R><R>x
+frac(a,b)<HOME><DEL>
+frac(a,b)<HOME><DEL><DEL>
+a^2b^3<L><L><L><L><BS>
+2xy<L><L>/
+sqrt(x)<L><BS>
+sqrt(x+1<R>y
+x_i^2<L><L>j
+a_ib_i
+sum_n=1^N a_n
+lim_n->oo a_n
+lim_(n->oo)
+sum_(n=1)^N<TAB>a_n
+(1+1/n)^n
+f(x)=x^2<HOME><R><R><R><R><R><R>(
+"a b"<L><L>c
+x "if" y<L><L><L><L>z
+x > 0 "for all" t
+a_(i,j)
+a_(i,j)^(k,l)
+x^2,y
+x^2=y
+x_-
+2^n/n!
+n!/2
+(n+1)!/(k!(n-k+1)!)
+e^-x^2
+e^(-x^2)
+a^b/c^d
+a_b/c_d
+1/x_2
+1/(2x)
+1/ 2
+x/ y
+x /y
+> hello world<HOME><R><BS>
+> x^2 is nice<HOME><R><R><BS>
+>> x^2<HOME><R><R><R><BS>
+>> x^2<HOME><R><R><R><BS><BS>
+>> x^2 y_1 < 3
+>>x
+> x
+>
+>>
+>> 
+x > 0<HOME>> 
+Let x = 1<HOME><DEL><DEL>
+x^2 is a square<HOME><R><R>^
+the set of x in RR with x^2 < 1
+> hello<HOME>z
+>> hello<HOME>z
+> hello<HOME><DEL>
+> hello world<END><HOME>
+> hello<HOME>Z
+> hello<HOME><BS>
+x^2(x+1)
+sin^2(x)
+f^2(x) + 1
+L^1(RR)
+L^1(RR). Then
+L^p(Omega) subset L^q(Omega)
+(1/(x+1))^2
+((a+b)/c)^2
+(1/(x+1))
+(1/2)^n
+((x+1)/(x-1))^(1/2)
+(a/b + c/d)^2
+f(x/2)^2
+e^(-x^2/2)
+e^(-x^2/2) dif x
+x^(n+1)/(n+1)
+1/(n+1)^2
+a_(n+1)/a_n
+(n+1)/n^2
+x_n^2/2
+sum_(n=1)^oo 1/n^2 = pi^2/6
+integral_0^1 1/(1+x^2) dif x = pi/4
+(1 + 1/n)^n
+x^2/y^2
+C^0([0,1])
+C^k(Omega)
+W^(1,p)(Omega)
+f^(n)(x)
+a^(2)(b)
+x^2 (y)
+A_(i j)^(-1)
+sin^2(x) + cos^2(x) = 1
+f(x) = x^2(x+1) + 3
+u in C^2(Omega) sect C(overline(Omega))
+x^2(x+1)<R>+3
+x^2 (x+1) + 3
+e^x(1+x)
+Proof.
+Since x > 0, we get y > 0.
+where x in RR and y in RR
+for all n >= 1
+if and only if x = y
+a and b are coprime
+So f is continuous at x_0.
+Note that e^x > 0 for all x.
+Thus lim_(n->oo) a_n = 0.
+x in A and y in B
+x is odd
+n is even
+Since f(x) = x^2, f'(x) = 2x.
+Then 1/2 + 1/3 = 5/6.
+Hence |x| < 1.
+Take n = 5.
+(a) holds
+Case 1: x > 0.
+Theorem 2.1 (Cauchy).
+QED
+If x > 0 then x^2 > 0
+Proof. Let epsilon > 0 be given and choose N such that abs(a_n - L) < epsilon for all n >= N; then the claim follows from the triangle inequality applied twice, which finishes the proof of the lemma.
+where f is smooth
+f is smooth
+f(x) is smooth
+dim V = n
+x = y or x = z
+x and y
+for n = 1, 2, 3
+a b
+the set A
+(i) f is bounded; (ii) f is continuous.
+Let x_0.
+Let x_0; then
+Let x_0: then
+Let x_0? ok
+Let x_0! ok
+Let x_n) ok
+Let x_n] ok
+Let x_n} ok
+Let (x_n) be
+Let x^2. Done
+We have x^2; done
+Then 1/2. Next
+Then a/b, c
+Then a/b; c
+f(x) = x^2.
+f(x) = 1/2.
+f(x) = x_n. Then
+a_n | b_n
+x^2 | y
+x_i * y_i
+x_i/2
+x^2/2
+(1/(2))
+sin(1/(x+1)) + 2
+exp(1/(x+1))
+[1/(x+1)]
+{1/(x+1)}
+(1/(x+1) + 2)
+(a/(b+c)) d
+abs(1/(x+1))
+sqrt(1/(x+1))
+e^(1/(x+1))
+(x/(y+1))^2
+((1/(x+1)))
+(1/x)
+(a+b/(c+d))
+1/(x+1)
+Let x_0.<BS>
+Let x_0.<BS><BS>
+Let x_0. y<BS><BS><BS>
+x_0.<L><R> y
+x_0.<L><L>a
+1/2.<BS>
+1/2. a<BS><BS>
+f(1/(x+1))<BS>
+f(1/(x+1))<BS><BS>
+f(1/(x+1))<L><L>x
+(1/(x+1) + 2)<BS><BS>
+sin^2(x)<BS><BS><BS>
+x^2(x+1)<L><L><L><BS>
+x^2(<BS>
+x^2(<BS><BS>
+e^x(<BS>
+> a😀<BS>
+> a😀<L>x
+> a😀<L><L>x
+> 😀 a<L><L><L>x
+a😀<BS>
+😀<BS>
+😀<L>x
+😀x<DEL>
+x😀y<L><L>z
+x😀y<L><L><DEL>
+😀😀<BS>
+😀😀<L><BS>
+a😀b<HOME><R><R><DEL>
+𝔽<BS>
+𝔽_0<BS>
+𝔽/2<BS>
+a𝔽/2
+x = 𝔽<L><L>y
+x = 1<L>a
+x = 1<L><L>a
+a, b<L><L>c
+frac(a, b)<L><L>x
+x = 1<L><L><L><BS>
