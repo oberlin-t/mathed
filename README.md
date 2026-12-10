@@ -56,3 +56,9 @@ and the editor is built on [CodeMirror 6](https://codemirror.net).
 The fonts are derived from Noto Sans and Noto Sans Math (SIL Open Font License), the
 English word list comes from SCOWL, and the bundled Pyodide, SymPy and mpmath keep
 their own licenses. See `licenses/NOTICE.txt`.
+
+## License
+
+mathed is free software, licensed under the GNU General Public License,
+version 3 or any later version. See `LICENSE`. The bundled fonts and
+libraries keep their own licenses, listed above.
