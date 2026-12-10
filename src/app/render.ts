@@ -20,9 +20,21 @@ export const loadState = {
 
 /** Fetch one file and count the bytes as they arrive (decoded bytes: gzip is already undone by the browser). */
 async function fetchCounted(url: string): Promise<Uint8Array> {
+  // A dropped connection on a big file retries twice; the progress count is rolled back for the lost part.
+  for (let attempt = 0; ; attempt++) {
+    const got = { n: 0 };
+    try { return await fetchOnce(url, got); } catch (e) {
+      loadState.received -= got.n; loadState.emit();
+      if (attempt >= 2 || /HTTP \d/.test(String(e))) throw e;
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+    }
+  }
+}
+
+async function fetchOnce(url: string, got: { n: number }): Promise<Uint8Array> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url.split("/").slice(-2).join("/")}: HTTP ${r.status}`);
-  if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); loadState.received += b.length; loadState.emit(); return b; }
+  if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); loadState.received += b.length; got.n += b.length; loadState.emit(); return b; }
   const reader = r.body.getReader();
   const chunks: Uint8Array[] = [];
   let n = 0;
@@ -30,7 +42,7 @@ async function fetchCounted(url: string): Promise<Uint8Array> {
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value); n += value.length;
-    loadState.received += value.length; loadState.emit();
+    loadState.received += value.length; got.n += value.length; loadState.emit();
   }
   const out = new Uint8Array(n);
   let o = 0;
