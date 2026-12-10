@@ -205,7 +205,24 @@ export function punctLeave(b: Buf): boolean {
 }
 
 /** mathed--leave-one-atom-slot */
-export function leaveOneAtomSlot(b: Buf) { if (atOneAtomSlotEndP(b)) b.forwardChar(); }
+/** mathed--leave-one-atom-slot: step out of a one-symbol script, and out of the tower it sits in (x^(2^(3|)) + leaves both). */
+export function leaveOneAtomSlot(b: Buf) {
+  if (!atOneAtomSlotEndP(b)) return;
+  b.forwardChar();
+  while (atTowerSlotEndP(b)) b.forwardChar();
+}
+
+/** mathed--at-tower-slot-end-p: the end of a ^( or _( slot holding one symbol and the same script on it, x^(2^(3)|). */
+export function atTowerSlotEndP(b: Buf): boolean {
+  const slot = slotAround(b);
+  if (!slot || b.point !== slot[1] || b.charBefore() !== ")") return false;
+  const op = b.charBefore(slot[0]);
+  if (!(op === "^" || op === "_")) return false;
+  if (b.getFlag(slot[0], P_GROUP) || b.getFlag(slot[0], P_LIMIT)) return false;
+  let inner: number;
+  try { inner = backwardSexp(b.text, b.point); } catch (e) { if (e instanceof SexpError) return false; throw e; }
+  return inner > slot[0] + 2 && b.charBefore(inner) === op && singleAtomP(b.text.slice(slot[0] + 1, inner - 1));
+}
 
 /** mathed--regroup-denominator */
 function regroupDenominator(b: Buf) {
@@ -363,9 +380,10 @@ export function mathedInsert(b: Buf, c: string, region: Region = null) {
     return;
   }
   if (c === "^" || c === "_") {
-    // integral_a^b: a ^ or _ after a one-symbol script slot starts the other script instead of nesting inside this one.
+    // integral_a^b and x_1^2: the other script after a one-symbol script slot starts that script instead of nesting.
     if (atLimitSlotEndP(b)) b.forwardChar();
     // x^2y^3: the y left in the exponent takes the new power instead.
+    // x^2^3 and e^x^2: one symbol and the same script again nests, x^(2^(3)), a tower.
     else if (c === "^" && atOneAtomSlotEndP(b) && b.charBefore(slotAround(b)![0]) === "^") {
       const slot = slotAround(b)!;
       const text = b.text.slice(slot[0] + 1, slot[1]);
@@ -375,8 +393,11 @@ export function mathedInsert(b: Buf, c: string, region: Region = null) {
         b.deleteRegion(b.point - last.length, b.point);
         b.forwardChar();
         b.insert(last);
-      } else leaveOneAtomSlot(b);
-    } else leaveOneAtomSlot(b);
+      }
+    }
+    // x_1_2 nests the same way.
+    else if (atOneAtomSlotEndP(b) && b.charBefore(slotAround(b)![0]) === c) { /* nest */ }
+    else leaveOneAtomSlot(b);
     // 1/(x+1)^2: the square belongs to the denominator, in parentheses.
     regroupDenominator(b);
     // sum_n=1^N: the scripts of a big operator are limits, which keep = < -> and end at a space.

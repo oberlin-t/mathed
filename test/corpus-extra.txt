@@ -428,3 +428,17 @@ x = 𝔽
 sum_𝔽^n a
 #let q = hat(f)
 #let q = $hat(f)$
+x^2^3^4
+e^x^2
+x_1_2
+x^2y^3
+x_1^2
+integral_a^b f
+x^2^3+1
+x^2^3 = y
+e^x^2 dx
+x^2^3^4+1
+x_1_2+1
+e^-x^2
+x^n^2+1
+x^2^3/2
