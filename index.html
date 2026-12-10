@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mathed web</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://openrouter.ai; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<script src="theme-init.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <span class="title">mathed</span>
+  <span class="menuwrap"><button id="b-docs" title="Your documents, kept in this browser">Documents: <span id="docname">...</span></button></span>
+  <span class="dd"><button id="m-file" class="ddb" aria-haspopup="menu" aria-expanded="false" title="Open, download, pictures, demo, tutorial">File &#x25BE;</button>
+    <div class="ddm" role="menu" hidden>
+      <button id="b-import" role="menuitem" title="Open a .math or text file as a new document">Open file</button>
+      <button id="b-export" role="menuitem" title="Save this document as a .math text file">Download .math</button>
+      <button id="b-img" role="menuitem" title="Insert a picture from a file (you can also paste or drop one)">Insert picture</button>
+      <button id="b-tutorial" role="menuitem" title="Open a fresh copy of the tutorial">Tutorial</button>
+      <button id="b-demo" role="menuitem" title="Open the demo text as a new document">Demo text</button>
+    </div></span>
+  <span class="dd"><button id="m-view" class="ddb" aria-haspopup="menu" aria-expanded="false" title="Raw source, phone mode, focus mode">View &#x25BE;</button>
+    <div class="ddm" role="menu" hidden>
+      <button id="b-raw" role="menuitem" title="Show the source of the current line">Raw line</button>
+      <button id="b-rawall" role="menuitem" title="Show all lines as source">Raw all</button>
+      <button id="b-phone" role="menuitem" aria-pressed="false" title="An on-screen math keyboard for phones and tablets (no system keyboard)">Phone mode</button>
+      <button id="b-focus" role="menuitem" title="Fullscreen plus keyboard lock, so Ctrl+T, N and W reach the editor">Focus mode</button>
+    </div></span>
+  <button id="b-draw" aria-pressed="true" title="Freehand drawing: with it on, dragging the mouse draws a stroke">Draw</button>
+  <button id="b-erase" aria-pressed="false" title="Eraser: drag over strokes to remove them (Shift while dragging does the same)">Eraser</button>
+  <button id="b-ai" title="AI: simplify the selection, the part before a trailing =, or the line">AI</button>
+  <button id="b-share" title="Put this document into a link you can send">Share</button>
+  <button id="b-settings" title="Settings: keys, layout, theme, OpenRouter key" aria-label="Settings">&#x2699;</button>
+  <button id="b-welcome" title="Tutorial and key list">?</button>
+  <input type="file" id="f-import" accept=".math,.txt,text/plain" hidden>
+  <input type="file" id="f-img" accept="image/*" multiple hidden>
+  <span id="prefix" class="prefix" hidden></span>
+  <span id="status" class="status">loading typst...</span>
+</header>
+<div id="storebar" role="alert" hidden></div>
+<div id="load" role="status"><span id="load-text">Loading the typst compiler...</span><progress id="load-bar" max="1"></progress></div>
+<div id="mobile" hidden>mathed works best with a physical keyboard. On this screen you can turn on phone mode, which adds an on-screen keyboard made for math. <button id="b-mobile-phone">Enable phone mode</button> <button id="b-mobile-ok">Not now</button></div>
+<div id="docmenu" hidden></div>
+<div id="sharebox" hidden></div>
+<section id="welcome" hidden></section>
+<section id="settings" hidden></section>
+<main id="editor"></main>
+<div id="aipanel" hidden></div>
+<footer id="help"><span id="hints"></span><span id="keylock" class="keylock"></span></footer>
+<div id="pk" class="pk" hidden></div>
+<button id="pk-fab" class="pk-fab" hidden title="Show the keyboard">&#x2328;</button>
+<div id="mini" hidden><label id="mini-label"></label><input id="mini-input" list="mini-list" autocomplete="off" spellcheck="false"><datalist id="mini-list"></datalist></div>
+<pre id="helppanel" hidden></pre>
+<script type="module" src="main.js"></script>
+</body>
+</html>
