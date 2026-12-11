@@ -143,7 +143,7 @@ export function createAiUi(editor: Editor, panel: HTMLElement, sympy: WorkerSymp
     const j: Job = { ctl, marks: { beg: b, end: e }, source: text, here, model, t0: performance.now(), secs: 0, lines: null, msg: "", error: false, local: false };
     job = j; aiState.active = true;
     editor.setAiMarks(j.marks);
-    j.msg = `${instruction ? "working" : "simplifying"} on ${model.replace(/^.*\//, "")}...`;
+    j.msg = `${instruction ? "Working" : "Simplifying"} on ${model.replace(/^.*\//, "")}...`;
     draw();
     try {
       const r = await solve({ text, instruction: instruction ?? "simplify", defs: lets }, { key: settings.key, model, effort: settings.effort, sort: settings.sort },
@@ -152,7 +152,7 @@ export function createAiUi(editor: Editor, panel: HTMLElement, sympy: WorkerSymp
       j.secs = performance.now() - j.t0;
       j.local = r.local;
       j.lines = r.result.trim().split("\n").map((l) => l.trim()).filter((l) => l);
-      if (!j.lines.length) { j.lines = null; j.error = true; j.msg = "failed: empty answer"; }
+      if (!j.lines.length) { j.lines = null; j.error = true; j.msg = "failed: the answer is empty"; }
       hooks.status(j.lines ? (j.local ? "Result ready (computed here)" : "Result ready") : j.msg);
     } catch (err) {
       if (job !== j) return;
@@ -160,7 +160,7 @@ export function createAiUi(editor: Editor, panel: HTMLElement, sympy: WorkerSymp
       if (ae.kind === "cancel") return;   // dismiss() already cleaned up
       if (ae.kind === "key") {
         job = null; aiState.active = false; panel.hidden = true; editor.setAiMarks(null);
-        hooks.openSettings("key", "To use this command, paste an OpenRouter key here. Plain arithmetic like 1/8 + 3/8 works without one.");
+        hooks.openSettings("key", "To use this command, paste an OpenRouter key here. Plain arithmetic, such as 1/8 + 3/8, works without a key.");
         return;
       }
       j.error = true; j.lines = null; j.msg = "failed: " + ae.message;
@@ -257,7 +257,7 @@ export function createAiUi(editor: Editor, panel: HTMLElement, sympy: WorkerSymp
       case "ai-here": hereCmd(); break;
       case "ai-replace": replace(); break;
       case "ai-copy": copy(); break;
-      case "ai-cancel": if (job) { dismiss(); hooks.status("AI cancelled"); view.focus(); } break;
+      case "ai-cancel": if (job) { dismiss(); hooks.status("AI request cancelled"); view.focus(); } break;
     }
   }
   return { handle, active: () => !!job };

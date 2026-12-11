@@ -82,7 +82,7 @@ export class WorkerSympy implements Sympy {
       this.pending.delete(m.id);
       if (m.error !== undefined) p.bad(new Error(m.error)); else p.ok(m.result);
     };
-    w.onerror = (e) => this.fail(new Error("the Python worker failed: " + (e.message || "could not start")));
+    w.onerror = (e) => this.fail(new Error("The Python worker failed: " + (e.message || "could not start")));
     this.w = w;
     return w;
   }
@@ -145,12 +145,12 @@ export function looksNumeric(text: string): boolean {
 
 function explain(status: number, body: any): string {
   const detail = String(body?.error?.message ?? body?.message ?? "").slice(0, 200);
-  if (status === 401 || status === 403) return "OpenRouter did not accept the key (HTTP " + status + "). Check it in Settings.";
-  if (status === 402) return "OpenRouter says the key is out of credit (HTTP 402). Add credit at openrouter.ai or raise the key's limit.";
-  if (status === 429) return "OpenRouter says too many requests (HTTP 429). Wait a moment and try again, or pick another model.";
+  if (status === 401 || status === 403) return "OpenRouter did not accept the key (HTTP " + status + "). Check the key in Settings.";
+  if (status === 402) return "The key has no credit left (HTTP 402). Add credit at openrouter.ai or raise the limit of the key.";
+  if (status === 429) return "OpenRouter received too many requests (HTTP 429). Wait a moment and try again, or choose another model.";
   if (/tool/i.test(detail) && /(support|endpoint|enabled)/i.test(detail))
-    return "This model does not support tool calls, which the sympy check needs. Choose another model in Settings. (" + detail + ")";
-  if (status === 404) return "OpenRouter has no such model or no provider for it (HTTP 404). Choose another model in Settings." + (detail ? " (" + detail + ")" : "");
+    return "This model does not support tool calls, and the sympy check needs them. Choose another model in Settings. (" + detail + ")";
+  if (status === 404) return "OpenRouter has no such model, or no provider for it (HTTP 404). Choose another model in Settings." + (detail ? " (" + detail + ")" : "");
   return `OpenRouter error (HTTP ${status})${detail ? ": " + detail : ""}`;
 }
 
@@ -169,13 +169,13 @@ async function chat(s: AiSettings, messages: any[], signal: AbortSignal): Promis
     });
   } catch (e) {
     if (signal.aborted) throw signal.reason instanceof AiError ? signal.reason : new AiError("cancelled", "cancel");
-    throw new AiError("Could not reach openrouter.ai (network error). Check your connection.");
+    throw new AiError("mathed could not reach openrouter.ai (network error). Check your connection.");
   }
   let body: any = null;
   try { body = await r.json(); } catch { /* not json */ }
   if (!r.ok) throw new AiError(explain(r.status, body));
   if (body?.error) throw new AiError(explain(Number(body.error.code) || 500, body));
-  if (!body?.choices?.[0]?.message) throw new AiError("OpenRouter sent an answer without a message.");
+  if (!body?.choices?.[0]?.message) throw new AiError("OpenRouter sent an answer with no message.");
   return body;
 }
 
@@ -188,7 +188,7 @@ export async function solve(
 ): Promise<SolveResult> {
   const instruction = req.instruction || "simplify";
   if (instruction === "simplify" && looksNumeric(req.text)) {
-    onStatus("checking whether it is plain arithmetic...");
+    onStatus("Checking if it is plain arithmetic...");
     const fast = await sympy.numeric(req.text, signal);
     if (fast !== null) return { result: fast, local: true, rounds: 0 };
   }
@@ -198,7 +198,7 @@ export async function solve(
   const messages: any[] = [{ role: "system", content: SYSTEM }, { role: "user", content: user }];
   const model = s.model || DEFAULT_MODEL;
   const ctl = new AbortController();
-  const timer = window.setTimeout(() => ctl.abort(new AiError("The model took longer than 2 minutes; stopped waiting.")), REQUEST_TIMEOUT);
+  const timer = window.setTimeout(() => ctl.abort(new AiError("The model took longer than 2 minutes, so mathed stopped waiting.")), REQUEST_TIMEOUT);
   const onAbort = () => ctl.abort(new AiError("cancelled", "cancel"));
   if (signal.aborted) onAbort(); else signal.addEventListener("abort", onAbort);
   try {
@@ -221,7 +221,7 @@ export async function solve(
         messages.push({ role: "tool", tool_call_id: c.id, content: result.slice(0, 4000) });
       }
     }
-    throw new AiError(`no answer after ${MAX_ROUNDS} rounds`);
+    throw new AiError(`The model gave no answer after ${MAX_ROUNDS} rounds`);
   } finally {
     clearTimeout(timer);
     signal.removeEventListener("abort", onAbort);

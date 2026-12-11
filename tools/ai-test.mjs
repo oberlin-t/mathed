@@ -224,11 +224,11 @@ try {
     await page.evaluate(() => sessionStorage.setItem("mathed-web:doc:openrouter-key", "sk-or-bad"));
     const cases = [
       [{ status: 401, json: { error: { message: "No auth credentials found" } } }, /did not accept the key/],
-      [{ status: 402, json: { error: { message: "Insufficient credits" } } }, /out of credit/],
+      [{ status: 402, json: { error: { message: "Insufficient credits" } } }, /no credit left/],
       [{ status: 429, json: { error: { message: "rate" } } }, /too many requests/],
       ["abort", /network error/],
       [{ status: 404, json: { error: { message: "No endpoints found that support tool use" } } }, /does not support tool calls/],
-      [{ status: 200, json: { error: { code: 402, message: "Insufficient credits" } } }, /out of credit/],
+      [{ status: 200, json: { error: { code: 402, message: "Insufficient credits" } } }, /no credit left/],
     ];
     for (const [res, re] of cases) {
       await setDoc(page, "x^2 + x^2");

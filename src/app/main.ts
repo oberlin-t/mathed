@@ -1,16 +1,17 @@
+import { EditorView } from "@codemirror/view";
 import { loadNames, loadWords, opts } from "../core";
 import { DEMO } from "./demo";
 import { COMMANDS, KEYMAPS, KeymapName } from "./keymaps";
 import * as kblayout from "./kblayout";
-import { chordLabel, currentLayout, detectLayout, detectedLayout, helpLines, label, layoutListeners, prefixLabel, reservedHits } from "./kblayout";
-import { exercises, placeholders, renderTutorial } from "./tutorial";
+import { BROWSER_NOTE, chordLabel, currentLayout, detectLayout, detectedLayout, helpLines, label, layoutListeners, prefixLabel, reservedHits } from "./kblayout";
+import { TUTORIAL_HEADING, exercises, placeholders, renderTutorial, renderWelcome } from "./tutorial";
 import { inkState, setInk } from "./ink";
 import { columnPx, createEditor, syncGutter, latency, latencyStats, setWidthFromPx, store } from "./editor";
 import { loadState } from "./render";
 import { createPhone, phoneDeclined, phoneRemembered } from "./phone";
 import { DocStore, KEY, TooLarge, decodeDoc, encodeDoc, fingerprint } from "./docs";
 import { ls, legacyUser, markDefaults, storageState } from "./storage";
-import { WELCOME, WELCOME_CARET_LINE } from "./welcome";
+import { WELCOME_CARET_LINE } from "./welcome";
 import { WorkerSympy } from "./ai";
 import { createAiUi } from "./ai-ui";
 import { createSettingsPanel, settings } from "./settings";
@@ -32,14 +33,14 @@ const rel = (p: string) => new URL(p, import.meta.url).href;
     if (loadState.error) {
       box.classList.add("failed");
       text.textContent = "The typst compiler (WebAssembly) could not be loaded: " + loadState.error +
-        ". You can still read and edit the text, but formulas will not be drawn. Check your connection and reload; an old browser without WebAssembly also causes this.";
+        ". You can still read and edit the text, but mathed cannot draw formulas. Check your connection and reload the page. An old browser without WebAssembly also causes this.";
     } else if (loadState.done) box.hidden = true;
     else if (loadState.known && loadState.total) {
       bar.max = loadState.total; bar.value = loadState.received;
       text.textContent = `Loading the typst compiler: ${mb(loadState.received)} of ${mb(loadState.total)} MB (${Math.min(100, Math.round(100 * loadState.received / loadState.total))}%)`;
     } else {
       bar.removeAttribute("value");
-      text.textContent = loadState.received ? `Loading the typst compiler: ${mb(loadState.received)} MB received (total size not known)` : "Loading the typst compiler...";
+      text.textContent = loadState.received ? `Loading the typst compiler: ${mb(loadState.received)} MB received (total size unknown)` : "Loading the typst compiler...";
     }
   };
   loadState.listeners.push(show);
@@ -67,9 +68,9 @@ async function boot() {
   setWidthFromPx(columnPx(parent));
   await detectLayout();
   const WKEY = KEY + ":welcome-seen";
-  // a stranger (nothing stored) starts in the short Welcome document; everyone else keeps what they have
+  // a stranger (nothing stored) starts in the Welcome document, which has the tutorial below it; everyone else keeps what they have
   const firstRun = ls.get(KEY + ":index") === null && ls.get(KEY) === null;
-  const docs = new DocStore(ls, firstRun ? WELCOME : DEMO, firstRun ? "Welcome" : "My notes");
+  const docs = new DocStore(ls, firstRun ? renderWelcome(currentLayout(), "plain") : DEMO, firstRun ? "Welcome" : "My notes");
   markDefaults();
   let sharedNote = "";
   const IMPORTS = KEY + ":imports";
@@ -85,11 +86,11 @@ async function boot() {
       const id = docs.create("Shared " + today(), got.text);
       seen[fp] = id;
       ls.set(IMPORTS, JSON.stringify(seen));
-      if (got.rejected) sharedNote = `${got.rejected} picture${got.rejected > 1 ? "s" : ""} in the link could not be used (only PNG, JPEG, WebP and GIF pictures are accepted), so a placeholder is shown there.`;
+      if (got.rejected) sharedNote = `mathed could not use ${got.rejected} picture${got.rejected > 1 ? "s" : ""} in the link, because it accepts only PNG, JPEG, WebP and GIF pictures. A placeholder shows in each place.`;
       return id;
     } catch (e) {
-      sharedNote = e instanceof TooLarge ? "That share link holds a document that is too large to open here (" + e.message + "). Your own documents are untouched."
-        : "That share link is damaged or cut off, so it could not be opened. Your own documents are untouched.";
+      sharedNote = e instanceof TooLarge ? "This share link holds a document that is too large to open (" + e.message + "). Your own documents are not changed."
+        : "This share link is damaged or cut off, so mathed could not open it. Your own documents are not changed.";
       return null;
     }
   };
@@ -157,7 +158,7 @@ async function boot() {
     const got = await extractImages(await f.text());
     const id = docs.create(f.name.replace(/\.(math|txt)$/i, ""), got.text);
     switchTo(id);
-    if (got.rejected) setStatus(`${got.rejected} picture${got.rejected > 1 ? "s" : ""} in the file could not be used (only PNG, JPEG, WebP and GIF), shown as placeholders`);
+    if (got.rejected) setStatus(`mathed could not use ${got.rejected} picture${got.rejected > 1 ? "s" : ""} in the file. It accepts only PNG, JPEG, WebP and GIF. A placeholder shows in each place.`);
   };
   file.onchange = async () => { const f = file.files?.[0]; file.value = ""; if (f) await openFile(f); };
   window.addEventListener("mathed-open-file", ((e: CustomEvent) => void openFile(e.detail.file)) as EventListener);
@@ -177,7 +178,7 @@ async function boot() {
     h += '<div class="acts">';
     if (mode === "list") h += '<button id="dm-new">New</button><button id="dm-ren">Rename</button><button id="dm-del">Delete</button><button id="dm-close">Close</button>';
     else if (mode === "rename") h += `<input id="dm-name" value="${esc(cur.name)}" maxlength="60"><button id="dm-ok">Rename</button><button id="dm-cancel">Cancel</button>`;
-    else h += `<span>Delete "${esc(cur.name)}"? This cannot be undone.</span><button id="dm-yes">Delete</button><button id="dm-cancel">Cancel</button>`;
+    else h += `<span>Delete "${esc(cur.name)}"? You cannot undo this.</span><button id="dm-yes">Delete</button><button id="dm-cancel">Cancel</button>`;
     menu.innerHTML = h + "</div>";
     const q = (id: string) => menu.querySelector("#" + id) as HTMLElement | null;
     menu.querySelectorAll<HTMLElement>(".row").forEach((r) => r.onclick = () => { switchTo(r.dataset.id!); menu.hidden = true; editor.view.focus(); });
@@ -208,7 +209,7 @@ async function boot() {
     const p = storageState.problem;
     bar.hidden = !p;
     if (!p) return;
-    bar.innerHTML = `<span>${p === "blocked" ? "This browser blocks storage for the site, so your documents are not saved and will be gone when the tab closes." : "The browser storage is full, so your latest changes are not saved. They stay in this tab."} Download a copy to keep your work.</span><button id="sb-dl">Download .math</button>`;
+    bar.innerHTML = `<span>${p === "blocked" ? "This browser blocks storage for this site, so your documents are not saved. They are lost when you close the tab." : "The browser storage is full, so your latest changes are not saved. They stay in this tab."} To keep your work, download a copy.</span><button id="sb-dl">Download .math</button>`;
     $("sb-dl").onclick = () => void save();
   };
   storageState.listeners.push(showBar);
@@ -233,7 +234,7 @@ async function boot() {
       const name = docs.info().name + " (other tab)";
       docs.create(name, theirs);
       flush(); saveNow(editor.getDocFull());
-      setStatus(`This document was also changed in another tab. Your version stays here; the other one is saved as "${name}" (Documents).`);
+      setStatus(`Another tab also changed this document. Your version stays here. mathed saved the other version as "${name}" in Documents.`);
       if (!menu.hidden) drawMenu();
     }
   });
@@ -254,11 +255,11 @@ async function boot() {
     if (pics.count) {
       const withPics = base + (await encodeDoc(pics.text));
       if (withPics.length <= SHARE_LIMIT) { url = withPics; note = ` It includes ${pics.count} picture${pics.count > 1 ? "s" : ""}.`; }
-      else note = ` The ${pics.count} picture${pics.count > 1 ? "s were" : " was"} left out, because with ${pics.count > 1 ? "them" : "it"} the link would be ${Math.round(withPics.length / 1000)} KB (the limit is ${SHARE_LIMIT / 1000} KB). The other person sees a placeholder where each picture goes. Use Download .math to send the pictures too.`;
+      else note = ` mathed left out the ${pics.count} picture${pics.count > 1 ? "s" : ""}, because the link would be ${Math.round(withPics.length / 1000)} KB with ${pics.count > 1 ? "them" : "it"} and the limit is ${SHARE_LIMIT / 1000} KB. The other person sees a placeholder for each picture. To send the pictures, use Download .math.`;
     }
     let copied = false;
     try { await navigator.clipboard.writeText(url); copied = true; } catch { /* the box below has it */ }
-    showBox(`<p>${copied ? "The link is copied to your clipboard." : "Copy this link."} Whoever opens it gets this text as a new document in their own browser. Nothing is uploaded; the text is inside the link (${url.length} characters).${note}</p><input id="sb-url" readonly value="${esc(url)}">`);
+    showBox(`<p>${copied ? "The link is copied to your clipboard." : "Copy this link."} Anyone who opens the link gets this text as a new document in their own browser. mathed uploads nothing, because the text is inside the link (${url.length} characters).${note}</p><input id="sb-url" readonly value="${esc(url)}">`);
     ($("sb-url") as HTMLInputElement).select();
   };
   if (sharedNote) showBox(`<p class="err">${esc(sharedNote)}</p>`);
@@ -270,20 +271,52 @@ async function boot() {
     const id = await importShared(payload);
     if (id) {
       switchTo(id);
-      const lost = storageState.problem ? " The browser could not store it (storage is full or blocked), so it only lives in this tab: download it to keep it." : "";
+      const lost = storageState.problem ? " The browser could not store it, because storage is full or blocked. It stays in this tab only. To keep it, download it." : "";
       setStatus("Opened the shared document." + lost);
       if (sharedNote) showBox(`<p class="err">${esc(sharedNote)}</p>`);
     } else showBox(`<p class="err">${esc(sharedNote)}</p>`);
   });
 
-  // ---- the ? panel: the first document is the Welcome document, so nothing opens by itself ----
+  // ---- the ? panel: the first document is the Welcome document (with the tutorial in it), so nothing opens by itself ----
   const welcome = $("welcome");
-  const openTutorial = () => { flush(); const id = docs.create("Tutorial", renderTutorial(undefined, mapName)); switchTo(id); welcome.hidden = true; ls.set(WKEY, "1"); editor.view.focus(); };
+  /** Jump to the tutorial: the "# Tutorial" heading in the open document, or in another document that has it (the Welcome
+   * document, or the separate Tutorial document of an earlier version). Only when no document has it, a new Welcome document
+   * with the tutorial is made, so repeated requests never make copies. */
+  const findTutorial = (): { id: string; line: number } | null => {
+    const at = (text: string) => text.split("\n").indexOf(TUTORIAL_HEADING);
+    const open = at(editor.getDocFull());
+    if (open >= 0) return { id: docs.active, line: open + 1 };
+    flush();
+    for (const d of docs.list) { if (d.id === docs.active) continue; const n = at(docs.read(d.id)); if (n >= 0) return { id: d.id, line: n + 1 }; }
+    return null;
+  };
+  const openTutorial = () => {
+    let hit = findTutorial();
+    if (!hit) {
+      flush();
+      const id = docs.create("Welcome and tutorial", renderWelcome(undefined, mapName));
+      hit = { id, line: renderWelcome(undefined, mapName).split("\n").indexOf(TUTORIAL_HEADING) + 1 };
+    }
+    if (hit.id !== docs.active) switchTo(hit.id);
+    welcome.hidden = true; ls.set(WKEY, "1");
+    editor.gotoLine(hit.line);
+    // lines far down the page change height when they are drawn, so scroll again until the compile queue is empty
+    // (this stops when the caret moves)
+    const head = editor.view.state.selection.main.head;
+    const toTop = () => editor.view.dispatch({ effects: EditorView.scrollIntoView(head, { y: "start", yMargin: 12 }) });
+    const settle = (tries: number) => window.setTimeout(() => {
+      if (editor.view.state.selection.main.head !== head) return;
+      toTop();
+      if (store.busy && tries < 60) settle(tries + 1);
+    }, 150);
+    toTop(); settle(0);
+    editor.view.focus();
+  };
   const drawWelcome = () => {
     welcome.innerHTML = `<h2>mathed</h2>
-<p>Every line is math, written the way typst writes it, and it turns into a typeset picture as you type.</p>
-<p>The tutorial is a short document you can type in. It teaches the keys, math, prose, drawing, pictures and sharing, one small exercise at a time. ${esc(prefixLabel(mapName))} then <code>?</code> lists every key.</p>
-<div class="wbtns"><button id="w-tut">Open the tutorial</button><button id="w-keys">Key list</button><button class="close" id="w-close">Close</button></div>`;
+<p>Every line is math in typst syntax. mathed typesets each line while you type.</p>
+<p>The tutorial is in the Welcome document, below the first examples. It has small exercises for the keys, math, prose, drawing, pictures and sharing. To list every key, press ${esc(prefixLabel(mapName))} and then <code>?</code>.</p>
+<div class="wbtns"><button id="w-tut">Go to the tutorial</button><button id="w-keys">Key list</button><button class="close" id="w-close">Close</button></div>`;
     $("w-close").onclick = () => { welcome.hidden = true; editor.view.focus(); };
     $("w-tut").onclick = openTutorial;
     $("w-keys").onclick = () => { welcome.hidden = true; editor.view.focus(); showHelp(); };
@@ -330,7 +363,7 @@ async function boot() {
   const help = $("helppanel");
   const showHelp = () => {
     if (!help.hidden) { help.hidden = true; return; }
-    help.textContent = "keys: " + (mapName === "home" ? "home row" : mapName) + (mapName === "home" ? ", " + currentLayout() + " layout" : "") + "   (any key closes this panel)\n\nThe tutorial is under ? (or run the command tutorial).\n\n" + helpLines(mapName).join("\n");
+    help.textContent = "Keys: " + (mapName === "home" ? "home row" : mapName) + (mapName === "home" ? ", " + currentLayout() + " layout" : "") + ". Press any key to close this panel.\n\nThe tutorial is under the ? button. You can also run the command tutorial.\n" + (mapName === "home" ? "\n" + BROWSER_NOTE + "\n" : "") + "\n" + helpLines(mapName).join("\n");
     help.hidden = false;
     const close = () => { help.hidden = true; window.removeEventListener("keydown", close, true); };
     window.addEventListener("keydown", close, true); // added during this keydown: the capture phase has passed, so it first fires on the next key
@@ -355,10 +388,10 @@ async function boot() {
     const lines: string[] = [];
     for (const f of files) {
       try {
-        setStatus("preparing picture...");
+        setStatus("Preparing the picture...");
         const p = await prepareImage(f);
         lines.push(imageLine(await putImage(p.blob, p.w, p.h), p.w));
-      } catch (e) { setStatus("Could not use that picture: " + (e as Error).message); }
+      } catch (e) { setStatus("mathed could not use that picture: " + (e as Error).message); }
     }
     if (!lines.length) return;
     const v = editor.view, st = v.state, line = st.doc.lineAt(st.selection.main.head);
@@ -366,7 +399,7 @@ async function boot() {
     // an empty line stays where it is, below the pictures; otherwise the pictures go under the current line
     const ch = line.text === "" ? { from: line.from, insert: text + "\n" } : { from: line.to, insert: "\n" + text + "\n" };
     v.dispatch({ changes: ch, selection: { anchor: ch.from + ch.insert.length }, userEvent: "input.image", scrollIntoView: true });
-    setStatus(lines.length > 1 ? `${lines.length} pictures inserted` : "picture inserted");
+    setStatus(lines.length > 1 ? `${lines.length} pictures inserted` : "Picture inserted");
     v.focus();
   };
   $("b-img").onclick = () => imgFile.click();
@@ -382,13 +415,14 @@ async function boot() {
   const showLock = () => {
     const home = mapName === "home";
     const hits = home ? reservedHits().filter((h) => !h.includes("S-")) : [];
-    const alts = ["M-S-KeyK", "M-S-KeyL"].map((n) => chordLabel(n)).join(", ");
+    const alts = ["M-S-KeyK", "M-S-KeyL"].map((n) => chordLabel(n));
     lockEl.classList.toggle("on", focusState.locked);
-    const why = hits.length ? `; without it the browser keeps ${hits.join(" ")} (${alts} do the same)` : "";
+    const alt = alts.join(" and ");
+    const why = hits.length ? `. Without it, the browser keeps ${hits.join(" ")}. ${alt} do the same` : "";
     lockEl.textContent = !home ? ""
       : focusState.locked ? "focus mode: every key reaches the editor"
       : canLock ? `focus mode (F11) captures every key${why}` + (focusState.error ? " (" + focusState.error + ")" : "")
-      : `no keyboard lock in this browser${why ? why : ""}`;
+      : `no keyboard lock in this browser${hits.length ? `. The browser keeps ${hits.join(" ")}. ${alt} do the same` : ""}`;
   };
   const enterFocus = async () => {
     focusState.error = "";
@@ -418,8 +452,8 @@ async function boot() {
   const hintsEl = $("hints");
   const showHints = () => {
     const pre = prefixLabel(mapName), pal = label("palette", mapName);
-    hintsEl.textContent = ["/ fraction", "^ _ script slots", "left/right move by symbol", "up/down by what is on screen", "Tab next slot",
-      `${pre} ? all keys`, ...(pal ? [pal + " commands"] : []), "> at line start forces prose"].join("   ");
+    hintsEl.textContent = ["/ fraction", "^ _ script slots", "left and right move by symbol", "up and down move by what is on screen", "Tab goes to the next slot",
+      `${pre} ? all keys`, ...(pal ? [pal + " commands"] : []), "> at the start of a line makes prose"].join("   ");
   };
   keyListeners.push(showLock, showHints);
   layoutListeners.push(showLock, showHints);
@@ -524,6 +558,6 @@ async function boot() {
   content.addEventListener("blur", () => { window.setTimeout(() => { if (!editor.view.hasFocus && !document.querySelector("#mini:not([hidden]), #settings:not([hidden]) input:focus")) status.textContent = "click to type"; }, 50); });
   content.addEventListener("focus", () => { if (status.textContent === "click to type") upd(); });
   editor.view.focus();
-  Object.assign(window, { __mathed: { editor, store, latency, latencyStats, focusState, phone, sympy, loaded: true, kb: { ...kblayout, KEYMAPS, COMMANDS }, tutorial: { renderTutorial, exercises, placeholders }, docs, inkState, images: { getImage, putImage, prepareImage, withImages, extractImages }, sanitizeSvg, share: { encodeDoc, decodeDoc }, ink: { addInk, removeInk, inkField } } });
+  Object.assign(window, { __mathed: { editor, store, latency, latencyStats, focusState, phone, sympy, loaded: true, kb: { ...kblayout, KEYMAPS, COMMANDS }, tutorial: { renderTutorial, renderWelcome, exercises, placeholders }, docs, inkState, images: { getImage, putImage, prepareImage, withImages, extractImages }, sanitizeSvg, share: { encodeDoc, decodeDoc }, ink: { addInk, removeInk, inkField } } });
 }
 boot();

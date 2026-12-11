@@ -116,3 +116,12 @@ export function helpLines(name: KeymapName, layout: Layout = currentLayout()): s
   for (const [k, c] of Object.entries(km.leader)) out.push(`${km.prefix ? lab(km.prefix) : ""} ${lab(k)}\t${c}\t${COMMANDS[c]}`);
   return out;
 }
+
+/** What a user of the home-row keys needs to know about keys that the browser keeps. It matches the code: BROWSER_RESERVED,
+ * the Keyboard Lock call in main.ts (fullscreen plus keyboard.lock(), Chromium only) and the Alt+Shift keys in the home keymap. */
+export const BROWSER_NOTE =
+  "Browsers keep some Ctrl shortcuts for themselves: Ctrl+T, Ctrl+N, Ctrl+W and their Shift versions. A web page cannot take them. " +
+  "On QWERTY, the home-row keys work in every browser. " +
+  "On Dvorak, down and up are Ctrl+T and Ctrl+N, so the browser keeps them. " +
+  "In Chrome, Edge and Brave, focus mode locks the keyboard, and then mathed gets every key. " +
+  "Firefox and Safari have no keyboard lock. There, use Alt+Shift with the down and up keys.";

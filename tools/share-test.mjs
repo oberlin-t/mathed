@@ -57,7 +57,7 @@ try {
   ok(await page.evaluate(() => document.getElementById("s-keys").value) === "plain", "fresh profile uses the plain keymap");
   await page.click("#set-close");
   ok(await page.evaluate(() => window.__mathed.docs.info().name) === "Welcome", "fresh profile opens the Welcome document");
-  ok((await doc(page)).includes("Try it on the empty line below"), "the Welcome document has the try-it line");
+  ok((await doc(page)).includes("type on the empty line below"), "the Welcome document has the try-it line");
   ok(await page.evaluate(() => document.getElementById("welcome").hidden), "no panel opens by itself");
   await page.screenshot({ path: `${SHOTS}/share-welcome.png` });
   // plain keys: ordinary arrow moves, Ctrl-Z undoes
@@ -99,7 +99,7 @@ try {
   await page.click('#docmenu .row:not(.cur)');
   ok((await doc(page)) === "// second doc", "switching restores the other document");
   await page.click("#b-docs"); await page.click("#dm-del");
-  ok((await page.textContent("#docmenu")).includes("cannot be undone"), "delete asks in the page, not with a dialog");
+  ok((await page.textContent("#docmenu")).includes("cannot undo"), "delete asks in the page, not with a dialog");
   await page.click("#dm-yes");
   ok((await page.evaluate(() => document.querySelectorAll("#docmenu .row").length)) === 1 && (await doc(page)) === TEXT, "delete removes the document and opens another");
   await page.click("#dm-close");
@@ -123,7 +123,7 @@ try {
   // corrupt link
   const [ctx3, p3] = await newCtx();
   await p3.goto(BASE + "#d=!!notvalid"); await ready(p3);
-  ok((await p3.textContent("#sharebox")).includes("could not be opened") && p3.errors.length === 0, "corrupt link shows a message, no crash");
+  ok((await p3.textContent("#sharebox")).includes("could not open") && p3.errors.length === 0, "corrupt link shows a message, no crash");
   ok((await p3.evaluate(() => location.hash)) === "", "corrupt link: hash cleared");
   await p3.goto(BASE + "#d=AAAA"); await ready(p3);
   ok(p3.errors.length === 0, "short bogus link does not crash");

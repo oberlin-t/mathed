@@ -64,7 +64,7 @@ const STRIP: Key[] = [
   act("&#x25C0;", "left", { rep: true, title: "Left" }), act("&#x25B6;", "right", { rep: true, title: "Right" }),
   act("&#x25B2;", "up", { rep: true, title: "Up" }), act("&#x25BC;", "down", { rep: true, title: "Down" }),
   act("Tab", "tab", { title: "Next slot" }), act("Raw", "raw", { title: "Show the source of this line" }),
-  act("AI", "ai", { title: "AI simplify the selection or line" }), act("Img", "image", { title: "Insert a picture" }), act("Ink", "ink", { title: "Let a finger draw (a stylus always draws; Draw must be on)" }),
+  act("AI", "ai", { title: "AI: simplify the selection or the line" }), act("Img", "image", { title: "Insert a picture" }), act("Ink", "ink", { title: "Let a finger draw. A stylus always draws. Draw must be on." }),
   act("&#x2304;", "hide", { title: "Hide the keyboard" }),
 ];
 

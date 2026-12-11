@@ -73,7 +73,7 @@ const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16)
 /** Store a picture under its short hash (6 hex digits; longer if that id already holds different bytes). */
 export async function putImage(input: Blob, w: number, h: number): Promise<string> {
   const blob = await checkedBlob(input);
-  if (!blob) throw new Error("not a PNG, JPEG, WebP or GIF picture");
+  if (!blob) throw new Error("it is not a PNG, JPEG, WebP or GIF picture");
   const full = hex(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()));
   for (let n = 6; n <= full.length; n += 2) {
     const id = full.slice(0, n);
@@ -110,7 +110,7 @@ async function rasterize(file: Blob): Promise<{ blob: Blob; w: number; h: number
   try {
     const img = new Image();
     img.decoding = "async";
-    await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error("the browser could not read that picture")); img.src = url; });
+    await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error("the browser could not read it")); img.src = url; });
     let nw = img.naturalWidth || 0, nh = img.naturalHeight || 0;
     if (!nw || !nh) { nw = 800; nh = 600; }
     // vector pictures have no pixel size: draw them large enough to stay sharp, small ones are scaled up to about 1000 px
@@ -131,11 +131,11 @@ async function rasterize(file: Blob): Promise<{ blob: Blob; w: number; h: number
 export async function prepareImage(file: Blob): Promise<{ blob: Blob; w: number; h: number }> {
   const real = await checkedBlob(file);
   if (!real) {
-    if (file.size > 20_000_000) throw new Error("that picture is too large (limit 20 MB)");
+    if (file.size > 20_000_000) throw new Error("it is too large (the limit is 20 MB)");
     return rasterize(file);
   }
   if (real.type === "image/gif") {
-    if (real.size > 1_500_000) throw new Error("that GIF is too large to keep (limit 1.5 MB)");
+    if (real.size > 1_500_000) throw new Error("the GIF is too large to keep (the limit is 1.5 MB)");
     const bmp = await decode(real).catch(() => null);
     return { blob: real, w: bmp?.width ?? 400, h: bmp?.height ?? 300 };
   }
@@ -179,7 +179,7 @@ const MAX_DATA_BYTES = 12_000_000;
 const toDataUrl = (blob: Blob) => new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => bad(r.error); r.readAsDataURL(blob); });
 /** Decode base64 by hand (fetch of a data: URL would need connect-src data: in the CSP). */
 const fromBase64 = (b64: string): Uint8Array => {
-  if (b64.length > MAX_DATA_BYTES * 1.4) throw new Error("picture too large");
+  if (b64.length > MAX_DATA_BYTES * 1.4) throw new Error("the picture is too large");
   const t = atob(b64);
   return Uint8Array.from(t, (c) => c.charCodeAt(0));
 };

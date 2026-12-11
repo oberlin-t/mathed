@@ -3,7 +3,7 @@ import { KEY } from "./docs";
 import { ls, ss, SafeStore } from "./storage";
 import { DEFAULT_MODEL } from "./ai";
 import { ThemePref, applyTheme, themePref, ACCENTS, Accent, accentPref, applyAccent } from "./theme";
-import { LayoutPref, detectedLayout, layoutPref, setLayoutPref } from "./kblayout";
+import { BROWSER_NOTE, LayoutPref, detectedLayout, layoutPref, setLayoutPref } from "./kblayout";
 import type { KeymapName } from "./keymaps";
 import { SMOOTHINGS, Smoothing, smoothingPref, setSmoothingPref } from "./ink";
 
@@ -129,32 +129,33 @@ export function createSettingsPanel(root: HTMLElement, onClose: () => void, keys
     const t = themePref();
     root.innerHTML = `<h2>Settings</h2>${note ? `<p class="warn">${esc(note)}</p>` : ""}
 <h3>AI key</h3>
-<p>The AI commands (simplify, and the others after C-e) call OpenRouter with your own key. Use a key that has a credit limit, so a mistake cannot cost much. The key is sent only to openrouter.ai and is never part of a share link or a download. Get one at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>.</p>
+<p>The AI commands (simplify, and the others after C-e) call OpenRouter with your own key. Use a key that has a credit limit, so a mistake cannot cost much. mathed sends the key only to openrouter.ai. The key is never part of a share link or a download. You can get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>.</p>
 <div class="srow"><input id="set-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-or-..." value="${esc(settings.key)}"><button id="set-forget">Forget key</button></div>
-<label class="chk"><input type="checkbox" id="set-remember" ${settings.remembered ? "checked" : ""}> Remember on this device (otherwise it is forgotten when you close the tab)</label>
-<p id="set-keystate" class="note">${settings.key ? (settings.remembered ? "A key is saved on this device." : "A key is kept for this tab only.") : "No key yet. Without one only plain arithmetic works."}</p>
+<label class="chk"><input type="checkbox" id="set-remember" ${settings.remembered ? "checked" : ""}> Remember on this device (if you leave this off, mathed forgets the key when you close the tab)</label>
+<p id="set-keystate" class="note">${settings.key ? (settings.remembered ? "A key is saved on this device." : "A key is kept for this tab only.") : "No key yet. Without a key, only plain arithmetic works."}</p>
 <h3>Model</h3>
 <div class="srow"><button id="set-model" class="wide" title="Choose the model">${esc(settings.model)} &#x25BE;</button></div>
 <div id="set-models" ${modelsOpen ? "" : "hidden"}></div>
 <div class="srow"><label>Reasoning effort <select id="set-effort">${["minimal", "low", "medium", "high"].map((v) => `<option${settings.effort === v ? " selected" : ""}>${v}</option>`).join("")}</select></label>
 <label>Provider sort <select id="set-sort">${[["latency", "fastest (latency)"], ["price", "cheapest (price)"], ["throughput", "throughput"]].map(([v, l]) => `<option value="${v}"${settings.sort === v ? " selected" : ""}>${l}</option>`).join("")}</select></label></div>
 <h3>Keys</h3>
-<div class="srow"><label>Keys <select id="s-keys">${(["plain", "home", "vim"] as KeymapName[]).map((v) => `<option value="${v}"${keys.keys() === v ? " selected" : ""}>${v === "home" ? "home row" : v}${v === "plain" ? " (ordinary arrows, Ctrl-Z)" : v === "home" ? " (Emacs style, on the home row)" : ""}</option>`).join("")}</select></label></div>
+<div class="srow"><label>Keys <select id="s-keys">${(["plain", "home", "vim"] as KeymapName[]).map((v) => `<option value="${v}"${keys.keys() === v ? " selected" : ""}>${v === "home" ? "home row" : v}${v === "plain" ? " (ordinary arrows and Ctrl+Z)" : v === "home" ? " (Emacs style, on the home row)" : ""}</option>`).join("")}</select></label></div>
 <div class="srow" id="set-layout">Keyboard layout ${(["auto", "qwerty", "dvorak"] as LayoutPref[]).map((v) => `<label class="chk"><input type="radio" name="layout" value="${v}"${layoutPref() === v ? " checked" : ""}> ${v === "auto" ? "Auto" : v === "qwerty" ? "QWERTY" : "Dvorak"}</label>`).join("")}</div>
-<p class="note">The home-row keys are the same physical keys on both layouts. The layout only decides how they are named in help and hints. Auto asks the browser${layoutPref() === "auto" ? " (it says " + (detectedLayout() === "dvorak" ? "Dvorak" : "QWERTY") + ")" : ""}; browsers without that report QWERTY.</p>
+<p class="note">The home-row keys are the same physical keys on both layouts. The layout only changes how help and hints name them. Auto asks the browser${layoutPref() === "auto" ? " (it says " + (detectedLayout() === "dvorak" ? "Dvorak" : "QWERTY") + ")" : ""}. A browser that cannot answer counts as QWERTY.</p>
+<p class="note" id="set-browser-note">${BROWSER_NOTE}</p>
 <h3>Appearance</h3>
 <div class="srow" id="set-theme">${(["dark", "light", "system"] as ThemePref[]).map((v) => `<label class="chk"><input type="radio" name="theme" value="${v}"${t === v ? " checked" : ""}> ${v === "system" ? "Follow system" : v[0].toUpperCase() + v.slice(1)}</label>`).join("")}</div>
 <div class="srow"><label>Accent colour <select id="set-accent">${ACCENTS.map((v) => `<option value="${v}"${accentPref() === v ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
 <div class="srow" id="set-smoothing">Drawing smoothness ${SMOOTHINGS.map((v) => `<label class="chk"><input type="radio" name="smoothing" value="${v}"${smoothingPref() === v ? " checked" : ""}> ${v[0].toUpperCase() + v.slice(1)}</label>`).join("")}</div>
-<p class="note">How freehand strokes are smoothed. Off keeps your points. Light averages neighbouring points. Smooth and Strong let the pen trail the pointer on a short string while you draw, then fit curves when you lift, keeping sharp corners. Applies to new strokes.</p>
-<label class="chk"><input type="checkbox" id="set-markers" ${settings.showMarkers ? "checked" : ""}> Show markers (dimmed &gt; prefixes and string quotes)</label>
-<label class="chk"><input type="checkbox" id="set-ghosts" ${settings.ghosts ? "checked" : ""}> Ghost brackets (an unclosed bracket shows a dim closing bracket; Right or Tab makes it real)</label>
+<p class="note">This setting smooths freehand strokes. Off keeps your points. Light averages neighbouring points. Smooth and Strong let the pen trail the pointer on a short string while you draw. When you lift the pen, they fit curves and keep sharp corners. The setting applies to new strokes.</p>
+<label class="chk"><input type="checkbox" id="set-markers" ${settings.showMarkers ? "checked" : ""}> Show markers (dim &gt; prefixes and string quotes)</label>
+<label class="chk"><input type="checkbox" id="set-ghosts" ${settings.ghosts ? "checked" : ""}> Ghost brackets (an unclosed bracket shows a dim closing bracket. Press Right or Tab to make it real.)</label>
 <button class="close" id="set-close">Close</button>`;
     const q = <T extends HTMLElement>(id: string) => root.querySelector("#" + id) as T;
     const keyIn = q<HTMLInputElement>("set-key"), rem = q<HTMLInputElement>("set-remember");
     const saveKey = () => {
       settings.setKey(keyIn.value, rem.checked);
-      q("set-keystate").textContent = settings.key ? (settings.remembered ? "A key is saved on this device." : "A key is kept for this tab only.") : "No key yet. Without one only plain arithmetic works.";
+      q("set-keystate").textContent = settings.key ? (settings.remembered ? "A key is saved on this device." : "A key is kept for this tab only.") : "No key yet. Without a key, only plain arithmetic works.";
     };
     keyIn.oninput = saveKey;
     rem.onchange = saveKey;
@@ -178,7 +179,7 @@ export function createSettingsPanel(root: HTMLElement, onClose: () => void, keys
   const fetchList = async (force = false) => {
     if (loading) return;
     loading = true; modelsErr = "";
-    try { models = await loadModels(force); } catch (e) { modelsErr = "Could not load the model list (" + (e as Error).message + "). You can still type a model id below."; }
+    try { models = await loadModels(force); } catch (e) { modelsErr = "mathed could not load the model list (" + (e as Error).message + "). You can still type a model id below."; }
     loading = false;
     if (modelsOpen) drawModels();
   };
@@ -199,9 +200,9 @@ export function createSettingsPanel(root: HTMLElement, onClose: () => void, keys
       const all = ok.filter(hit);
       if (cur.length) h += `<div class="mhead">Suggested</div>` + cur.map(row).join("");
       h += `<div class="mhead">All models that can call tools (${all.length} of ${models.length})</div>` + all.slice(0, 300).map(row).join("") +
-        (all.length > 300 ? `<p class="note">${all.length - 300} more: type in the search box.</p>` : "");
+        (all.length > 300 ? `<p class="note">${all.length - 300} more. Type in the search box to find them.</p>` : "");
     }
-    h += `<div class="srow"><input id="set-custom" placeholder="or a model id, then Enter" autocomplete="off" spellcheck="false"><button id="set-refresh">Refresh list</button></div>`;
+    h += `<div class="srow"><input id="set-custom" placeholder="Or type a model id, then press Enter" autocomplete="off" spellcheck="false"><button id="set-refresh">Refresh list</button></div>`;
     box.innerHTML = h;
     box.querySelectorAll<HTMLElement>(".mrow").forEach((r) => r.onclick = () => { settings.model = r.dataset.id!; (root.querySelector("#set-model") as HTMLElement).innerHTML = esc(settings.model) + " &#x25BE;"; modelsOpen = false; box.hidden = true; });
     const s = box.querySelector("#set-search") as HTMLInputElement;

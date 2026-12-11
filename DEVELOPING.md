@@ -69,7 +69,7 @@ use Chromium headless through playwright-core.
       keymaps.ts     key tables as data (home, plain, vim): key name -> command name, the command list
       kblayout.ts    keyboard layout (QWERTY, Dvorak, Auto), chord labels, reserved-key check, help lines
       ink.ts         freehand strokes: state field, history effects, smoothing, `// ink:` encoding, the drawing layer
-      tutorial.ts    the built-in Tutorial as a template with {{command}} key placeholders
+      tutorial.ts    the built-in tutorial as a template with {{command}} key placeholders; welcome.ts: the showcase above it
       main.ts, index.html, style.css, demo.ts
     test/          conformance test, corpus files, fixtures.json (Emacs output)
     tools/         dump.el (Emacs side of the test), make-names.sh, headless scripts
@@ -149,7 +149,7 @@ swallowed without a trace (Dvorak names):
     C-e C-q   AI: do something else (asks what)       C-e RET, i, r, w   AI result: below, at caret, replace, copy
     C-g or Esc   cancel the AI request or dismiss its result
     C-e ?     list all keys      C-e f   focus mode
-    C-e d     drawing on or off  C-e e   eraser on or off      C-e T   open a fresh copy of the tutorial
+    C-e d     drawing on or off  C-e e   eraser on or off      C-e T   jump to the tutorial
 
 Plain keymap: arrows, Ctrl+arrows by word, Ctrl+Backspace, Ctrl+Z, Ctrl+Shift+Z, `Alt-t` or `C-e t` for the raw line, `C-e a` and the other AI keys, `C-e ?`.
 
@@ -169,8 +169,14 @@ only when the keymap and layout in use really hit a browser-reserved chord, the 
 `src/app/tutorial.ts` holds the Tutorial as a template in mathed itself (headings, `>>` text lines, math lines, exercises). `{{command}}`
 is replaced by `label(command)` for the user's layout and keymap when the document is created (`{{home:command}}` always names the home-row
 chord, `{{plain:command}}` the plain one); `[[text]]` marks the text an exercise asks you to type. It teaches the plain keys first and has a
-Home-row keys section (switch with `C-e h`, focus mode, how to switch back). A first-time visitor gets the Welcome document instead. The `?` panel, the File menu,
-the palette command `tutorial` and `C-e T` each create a new copy and never touch an existing one.
+Home-row keys section (switch with `C-e h`) and a section on the keys the browser keeps (focus mode, the Alt+Shift fallbacks; the same text is `BROWSER_NOTE` in
+`kblayout.ts`, shown in Settings and in the help panel for home-row users).
+
+There is one first document. `welcome.ts` has the short showcase (`SHOWCASE`), `renderWelcome()` puts the tutorial after it, and a first-time
+visitor gets that text as the document "Welcome" with the caret on the empty try-it line. The tutorial starts at the line `# Tutorial`.
+The `?` panel, the File menu, the palette command `tutorial` and `C-e T` all call `openTutorial` in `main.ts`: it looks for a line `# Tutorial`
+in the open document and then in the others (so an older separate "Tutorial" document is found and kept), and scrolls there. Only when no
+document has it, it makes one document "Welcome and tutorial". Repeated requests never make copies.
 
 ## Drawing
 
@@ -289,8 +295,7 @@ sends `application/wasm` for `.wasm`. Turn on gzip or brotli if the host allows 
   `assets.json`, so it is exact even when the server gzips without Content-Length; without that file the bar is indeterminate.
   If the wasm cannot load, the bar turns into an error message and the text stays editable (formulas are not drawn).
 - Defaults for a new visitor: plain keys, Draw off, theme follows the system, yellow accent, markers and ghost brackets on, Smooth
-  smoothing, phone mode offered (not forced) on touch screens. Their first document is the short Welcome document (`welcome.ts`), not the
-  tutorial. A saved choice is always kept. The `?` button opens a small panel (tutorial, key list); nothing opens by itself.
+  smoothing, phone mode offered (not forced) on touch screens. Their first document is the Welcome document (`welcome.ts` showcase, then the tutorial, see Tutorial below). A saved choice is always kept. The `?` button opens a small panel (tutorial, key list); nothing opens by itself.
 - Security: `index.html` carries a Content-Security-Policy meta tag (scripts and workers from this site only, connections to this site and
   openrouter.ai, no inline script; the theme bootstrap is `theme-init.js`). The typst wasm glue's `new Function` calls are replaced at build
   time by a fixed table (`__wasmFn` in `build.ts`), so `unsafe-eval` is not needed. Pictures are only PNG, JPEG, WebP or GIF, checked by their

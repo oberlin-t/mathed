@@ -317,7 +317,7 @@ class ImageWidget extends WidgetType {
       d.appendChild(img);
     } else {
       d.classList.add("ml-img-missing");
-      d.textContent = `picture ${this.id} is not in this browser`;
+      d.textContent = `Picture ${this.id} is not in this browser`;
       d.style.width = "";
     }
     return d;

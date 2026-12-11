@@ -188,8 +188,23 @@ export function typstString(s: string): string {
 // literals, so a cut falls wherever either neighbour is a space or tab.
 const isWs = (c: string) => c === " " || c === "\t";
 
+/** mathed--clusters: s cut into characters, where a combining mark, joiner, variation selector or skin-tone
+ * modifier stays with the character before it (and a character after a joiner with the joiner), so no
+ * marker falls inside an emoji sequence. */
+export function clusters(s: string): string[] {
+  const out: string[] = [];
+  let zwj = false;
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    const ext = c === 0x200d || (c >= 0xfe00 && c <= 0xfe0f) || (c >= 0x1f3fb && c <= 0x1f3ff) || /^\p{M}$/u.test(ch);
+    if (out.length && (ext || zwj)) out[out.length - 1] += ch; else out.push(ch);
+    zwj = c === 0x200d;
+  }
+  return out;
+}
+
 /** mathed--prose-body: Typst markup for prose line: text as strings, math inline,
- * markers at word boundaries. */
+ * markers at word boundaries and at every letter of a word. */
 export function proseBody(line: string, runs: Run[]): string {
   const out: string[] = [];
   let prevKind: RunKind | undefined;
@@ -207,7 +222,14 @@ export function proseBody(line: string, runs: Run[]): string {
         const p = cuts[x];
         const q = cuts[x + 1];
         // a math run next to this one has its own mark at the seam
-        if (!((p === b && b > 0 && prevKind === "math") || (q === undefined && e < line.length))) out.push(`#mk(${p});`);
+        if (!((p === b && b > 0 && prevKind === "math") || (q === undefined && e < line.length))) {
+          const cl = q !== undefined && !isWs(line[p]) ? clusters(line.slice(p, q)) : [];
+          if (cl.length > 1) {
+            let col = p;
+            const cols = cl.map((c) => { const at = col; col += c.length; return at; });
+            out.push(`#mkw((${cols.join(", ")},), (${cl.map((c) => typstString(c).slice(1)).join(", ")},));`);
+          } else out.push(`#mk(${p});`);
+        }
         if (q !== undefined) {
           // a word joiner keeps the marker on the word's row
           out.push(typstString((line[p] === " " || line[p] === "\t" ? "" : "⁠") + line.slice(p, q)));

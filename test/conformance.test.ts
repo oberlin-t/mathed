@@ -59,7 +59,8 @@ const colMap = (text: string) => { const m: number[] = []; let u = 0; for (const
 function mapKey(k: string, v: any, text: string, out: string) {
   if (!ASTRAL.test(text) || v === null || typeof v === "string" && k !== "marked" && !/body|marked|Marked|Body/.test(k)) return v;
   const m = colMap(text);
-  const fixStr = (x: string) => x.replace(/#mk\((\d+)\)/g, (_a, d) => `#mk(${m[+d] ?? d})`);
+  const fixStr = (x: string) => x.replace(/#mk\((\d+)\)/g, (_a, d) => `#mk(${m[+d] ?? d})`)
+    .replace(/#mkw\(\(([\d, ]+),\)/g, (_a, l) => `#mkw((${l.split(", ").map((d: string) => m[+d] ?? d).join(", ")},)`);
   switch (k) {
     case "tokens": return v.map(([b, e, kind]: any) => [m[b], m[e], kind]);
     case "stops": case "markCols": case "caretStops": case "moveStops": return v.map((c: number) => m[c]);

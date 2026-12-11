@@ -50,7 +50,7 @@ try {
   await chords(D, "C-e d"); ok(await D.E("return window.__mathed.inkState.draw") === false, "Dvorak C-e d toggles drawing (was on)");
   await chords(D, "C-e d"); ok(await D.E("return window.__mathed.inkState.draw") === true, "and back on");
   await chords(D, "C-e S-t");
-  ok((await D.E("return window.__mathed.docs.info().name")) === "Tutorial", "Dvorak C-e T opens the tutorial");
+  ok((await D.E("return window.__mathed.docs.info().name")) === "Welcome and tutorial" && (await D.E("const l = e.view.state.doc.lineAt(e.view.state.selection.main.head); return l.text")) === "# Tutorial", "Dvorak C-e T goes to the tutorial heading (this test replaced the Welcome text, so it makes a new Welcome and tutorial document)");
 
   // ---- labels ----
   const L = (page, cmd, layout) => page.evaluate(([c, l]) => window.__mathed.kb.label(c, "home", l), [cmd, layout]);

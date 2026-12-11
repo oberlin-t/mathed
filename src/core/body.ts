@@ -21,6 +21,11 @@ export function preamble(lets: string): string {
     "#set par(leading: 0.75em)\n" +
     "#let mk(i) = box(context { let p = here().position(); " +
     "[#metadata((p: p.page, i: i, x: p.x.pt(), y: p.y.pt())) <mk>] })\n" +
+    // mkw: a marker at the start of a word and one at every letter inside it, at the glyph boundary
+    // (measured, so kerning and narrow letters are right and the layout is unchanged).
+    "#let mkw(cs, ps) = box(context { let p = here().position(); " +
+    "for k in range(cs.len()) { let w = if k == 0 { 0pt } else { measure(text(ps.slice(0, k).join())).width }; " +
+    "[#metadata((p: p.page, i: cs.at(k), x: p.x.pt() + w.pt(), y: p.y.pt())) <mk>] } })\n" +
     `#let ph = box(stroke: (paint: rgb("${opts.dim}"), thickness: 0.6pt, dash: "dotted"), width: 0.55em, height: 0.75em)\n` +
     `#let rw(s) = text(font: "DejaVu Sans Mono", size: 0.9em, fill: rgb("${opts.dim}"), s)\n` +
     (opts.markers

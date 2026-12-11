@@ -145,7 +145,7 @@ export async function run(t, csp) {
       await N.E("e.view.focus()");
       await rendered(N, 8); await sleep(3000);
       ok(await N.evaluate(() => document.querySelectorAll(".ml-fail, .ml-err").length === 0), "the Welcome document compiles line by line");
-      ok(await N.evaluate(() => { const l = window.__mathed.editor.view.state.doc.lineAt(window.__mathed.editor.view.state.selection.main.head); return l.text === "" && window.__mathed.editor.view.state.doc.line(l.number - 1).text.includes("Try it on the empty line"); }), "the caret starts on the empty try-it line");
+      ok(await N.evaluate(() => { const l = window.__mathed.editor.view.state.doc.lineAt(window.__mathed.editor.view.state.selection.main.head); return l.text === "" && window.__mathed.editor.view.state.doc.line(l.number - 1).text.includes("type on the empty line"); }), "the caret starts on the empty try-it line");
       await press(N, "Control+e"); await press(N, "h"); await sleep(300);
       ok((await N.evaluate(() => localStorage.getItem("mathed-web:doc:keys"))) === "home", "C-e then h really switches to the home-row keys (the Welcome document says so)");
       await N.screenshot({ path: `${process.env.SHOTS ?? (process.env.MATHED_OUT || "/tmp")}/fix-regress-welcome.png` });
