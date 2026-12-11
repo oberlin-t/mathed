@@ -918,6 +918,8 @@ export type Editor = {
   pressKey(name: string): boolean;
   /** Phone mode: no system keyboard (inputmode none) while the on-screen keyboard is used. */
   setPhoneInput(on: boolean): void;
+  /** Call f after every change of the selection or the text (the on-screen keyboard follows the caret line). */
+  onCaret(f: () => void): void;
   find(q: string, again?: boolean): boolean;
   gotoLine(n: number): boolean;
   rerender(): void;
@@ -934,6 +936,7 @@ export function createEditor(parent: HTMLElement, initialFull: string, onChange:
   const vimComp = new Compartment();
   const histComp = new Compartment();
   const phoneComp = new Compartment();
+  const caretCbs: (() => void)[] = [];
 
   let mapName: KeymapName = "home";
   let pending = false;
@@ -1098,6 +1101,7 @@ export function createEditor(parent: HTMLElement, initialFull: string, onChange:
       keymap.of(safeKeymap),
       EditorView.updateListener.of((u) => {
         inkLayer?.update(u);
+        if (u.selectionSet || u.docChanged) for (const f of caretCbs) f();
         const sm = u.state.selection.main;
         if (!sm.empty && u.selectionSet) primaryText = u.state.sliceDoc(sm.from, sm.to);
         if (u.docChanged || u.state.field(inkField) !== u.startState.field(inkField)) onChange(fullDoc(u.state));
@@ -1188,6 +1192,7 @@ export function createEditor(parent: HTMLElement, initialFull: string, onChange:
       }
       return false;
     },
+    onCaret: (f) => { caretCbs.push(f); },
     setPhoneInput: (on) => view.dispatch({ effects: phoneComp.reconfigure(on ? EditorView.contentAttributes.of({ inputmode: "none", enterkeyhint: "enter" }) : []) }),
     find: (q, again = true) => findText(view, q, again),
     gotoLine: (n) => gotoLine(view, n),

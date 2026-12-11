@@ -1,10 +1,13 @@
 // Phone mode: an on-screen keyboard for phones and tablets. Every key feeds the editor's own command path
 // (Editor.typeText / Editor.pressKey), so fractions, scripts, limits and prose behave exactly as with a
-// physical keyboard. Layers: abc (letters), math (digits, operators, templates), Greek.
+// physical keyboard. Layers: abc (letters with ^ and _, for prose), math (a number pad and the common math entries),
+// func (functions and templates, opened from the math pad) and Greek. The caret line picks the layer: abc on a prose
+// line, the math pad on a math line. A layer chosen by hand stays until the caret reaches a line of the other kind.
 import { EditorView } from "@codemirror/view";
 import type { Editor } from "./editor";
 import { inkState } from "./ink";
 import { ls } from "./storage";
+import { lineKind } from "../core";
 
 type Alt = { l: string; t: string };
 type Key = {
@@ -64,69 +67,115 @@ const STRIP: Key[] = [
   act("&#x25C0;", "left", { rep: true, title: "Left" }), act("&#x25B6;", "right", { rep: true, title: "Right" }),
   act("&#x25B2;", "up", { rep: true, title: "Up" }), act("&#x25BC;", "down", { rep: true, title: "Down" }),
   act("Tab", "tab", { title: "Next slot" }), act("Raw", "raw", { title: "Show the source of this line" }),
-  act("AI", "ai", { title: "AI: simplify the selection or the line" }), act("Img", "image", { title: "Insert a picture" }), act("Ink", "ink", { title: "Let a finger draw. A stylus always draws. Draw must be on." }),
+  act("AI", "ai", { title: "AI. Simplify the selection or the line" }), act("Img", "image", { title: "Insert a picture" }), act("Ink", "ink", { title: "Let a finger draw. A stylus always draws. Draw must be on." }),
   act("&#x2304;", "hide", { title: "Hide the keyboard" }),
 ];
 
-function abcRows(shift: boolean): Key[][] {
+function abcRows(shift: boolean, wide = false): Key[][] {
   const r1 = [...QWERTY[0]].map((c) => letterKey(c, shift));
   const r2 = [...QWERTY[1]].map((c) => letterKey(c, shift));
   const r3 = [...QWERTY[2]].map((c) => letterKey(c, shift));
+  const comma = k(",", ",", { alt: [A(";", ";"), A(":", ":"), A("?", "?"), A("!", "!")] });
+  const sp = (w: number): Key => ({ l: "space", t: " ", w, cls: "space" });
+  const caret = k("^", "^", { cls: "tpl", title: "Superscript", alt: [A("x<sup>2</sup>", "^2"), A("x<sup>-1</sup>", "^(-1)"), A("x<sup>T</sup>", "^T")] });
+  const under = k("_", "_", { cls: "tpl", title: "Subscript", alt: [A("x<sub>i</sub>", "_i"), A("x<sub>0</sub>", "_0"), A("x<sub>1</sub>", "_1")] });
+  const dot = k(".", ".", { alt: [A("&hellip;", "..."), A("&#x22EF;", "dots.h")] });
+  const enter = act("&#x21B5;", "enter", { w: 1.3, title: "New line" });
   return [
     r1, r2,
     [act("&#x21E7;", "shift", { w: 1.5, cls: "fn shift" }), ...r3, act("&#x232B;", "backspace", { w: 1.5, rep: true, title: "Backspace" })],
-    [act("123", "layer:math", { w: 1.6 }), act("&alpha;&beta;", "layer:greek", { w: 1.4, title: "Greek letters" }),
-      k(",", ",", { alt: [A(";", ";"), A(":", ":")] }), { l: "space", t: " ", w: 3.4, cls: "space" }, k(".", ".", { alt: [A("&hellip;", "..."), A("&#x22EF;", "dots.h")] }),
-      act("&#x21B5;", "enter", { w: 1.5, title: "New line" })],
+    wide
+      ? [act("&alpha;&beta;", "layer:greek", { w: 1.3, title: "Greek letters" }), comma, caret, sp(2.6), under, dot, enter]
+      : [act("123", "layer:math", { w: 1.3, title: "Math pad" }), act("&alpha;&beta;", "layer:greek", { w: 1.2, title: "Greek letters" }),
+        comma, caret, sp(2.4), under, dot, enter],
   ];
 }
 
-function mathRows(wide = false): Key[][] {
-  const digits = [..."1234567890"].map((c) => k(c, c, { cls: "num" }));
-  return [
-    digits,
+const bsp = () => act("&#x232B;", "backspace", { w: 1.5, rep: true, title: "Backspace" });
+const ent = (w = 1.5) => act("&#x21B5;", "enter", { w, title: "New line" });
+
+// The math pad: the common entries on the left, a number pad with the operators on the right.
+function padRows(wide = false): Key[][] {
+  const n = (c: string, more: Partial<Key> = {}) => k(c, c, { cls: "num", ...more });
+  const sep = (key: Key): Key => ({ ...key, cls: ((key.cls ?? "") + " sep").trim() });
+  const rows: Key[][] = [
     [
-      k("+", "+", { alt: [A("&plusmn;", "+-"), A("&#x2295;", "plus.circle")] }),
-      k("&minus;", "-", { alt: [A("&#x2213;", "-+"), A("&rarr;", "->")] }),
-      k("=", "=", { alt: [A("&ne;", "!="), A("&asymp;", "approx"), A("&equiv;", "equiv"), A("&prop;", "prop")] }),
-      k("&times;", "*", { alt: [A("&middot;", "dot"), A("&times;", "times"), A("&#x2218;", "compose")] }),
-      k(FRAC, "/", { cls: "tpl", title: "Fraction", alt: [A("&divide;", "div")] }),
-      k(sup("n"), "^", { cls: "tpl", title: "Superscript", alt: [A("x&sup2;", "^2"), A("x<sup>-1</sup>", "^(-1)"), A("x<sup>T</sup>", "^T")] }),
-      k(sub("n"), "_", { cls: "tpl", title: "Subscript", alt: [A("x<sub>i</sub>", "_i"), A("x<sub>0</sub>", "_0")] }),
+      k("x"), k("y"), k("&pi;", "pi", { title: "pi" }), k("e"),
+      act("f(x)", "layer:func", { cls: "fn tpl", title: "Functions and templates" }),
+      sep(n("7")), n("8"), n("9"),
+      sep(k("&divide;", "div", { cls: "op", title: "Divide sign", alt: [A("&#x2215;", "slash")] })),
+    ],
+    [
+      k(sup("2"), "^2", { cls: "tpl", title: "Square", alt: [A(sup("3"), "^3"), A("x<sup>-1</sup>", "^(-1)"), A(sup("T"), "^T")] }),
+      k(sup("n"), "^", { cls: "tpl", title: "Superscript", alt: [A("x<sup>-1</sup>", "^(-1)"), A(sup("T"), "^T"), A("x<sup>n+1</sup>", "^(n+1)")] }),
+      k(sub("n"), "_", { cls: "tpl", title: "Subscript", alt: [A("x<sub>i</sub>", "_i"), A("x<sub>0</sub>", "_0"), A("x<sub>1</sub>", "_1"), A("x<sub>i+1</sub>", "_(i+1)")] }),
+      k(FRAC, "/", { cls: "tpl", title: "Fraction" }),
+      k("&radic;", "sqrt(", { cls: "tpl", title: "Square root", alt: [A("<sup>n</sup>&radic;", "root(")] }),
+      sep(n("4")), n("5"), n("6"),
+      sep(k("&times;", "*", { cls: "op", alt: [A("&middot;", "dot"), A("&times;", "times"), A("&#x2218;", "compose")] })),
+    ],
+    [
       k("(", "(", { alt: [A("[", "["), A("{", "{")] }),
       k(")", ")", { alt: [A("]", "]"), A("}", "}")] }),
-      k(",", ",", { alt: [A(";", ";"), A("|", "|")] }),
+      k("|x|", "abs(", { cls: "tpl", title: "Absolute value", alt: [A("&#x2016;x&#x2016;", "norm("), A("&lfloor;x&rfloor;", "floor("), A("&lceil;x&rceil;", "ceil(")] }),
+      k("&lt;", "<", { alt: [A("&#x226A;", "<<")] }),
+      k("&gt;", ">", { alt: [A("&#x226B;", ">>")] }),
+      sep(n("1")), n("2"), n("3"),
+      sep(k("&minus;", "-", { cls: "op", alt: [A("&plusmn;", "+-"), A("&#x2213;", "-+"), A("&rarr;", "->")] })),
     ],
     [
-      k(".", ".", { alt: [A("&hellip;", "..."), A("&#x22EF;", "dots.h")] }),
-      k("&lt;", "<", { alt: [A("&le;", "<="), A("&#x226A;", "<<")] }),
-      k("&gt;", ">", { alt: [A("&ge;", ">="), A("&#x226B;", ">>")] }),
-      k("!", "!", { alt: [A("&ne;", "!=")] }),
-      k("&rarr;", "->", { alt: [A("&rArr;", "=>"), A("&larr;", "<-"), A("&hArr;", "<=>"), A("&#x21A6;", "|->")] }),
-      k("&le;", "<="), k("&ge;", ">="), k("&ne;", "!="),
-      k("&infin;", "oo", { alt: [A("&empty;", "emptyset")] }),
-      k("&part;", "partial", { alt: [A("&nabla;", "nabla"), A("d", "dif ")] }),
+      k("&le;", "<="), k("&ge;", ">="),
+      act("&#x25C0;", "left", { rep: true, title: "Left" }), act("&#x25B6;", "right", { rep: true, title: "Right" }),
+      act("Tab", "tab", { title: "Next slot" }),
+      sep(n("0")), n(".", { alt: [A("&hellip;", "..."), A("&#x22EF;", "dots.h")] }),
+      k("=", "=", { cls: "num", alt: [A("&ne;", "!="), A("&asymp;", "approx"), A("&equiv;", "equiv"), A("&prop;", "prop")] }),
+      sep(k("+", "+", { cls: "op", alt: [A("&plusmn;", "+-"), A("&#x2295;", "plus.circle")] })),
     ],
-    [
-      k("&radic;", "sqrt(", { cls: "tpl", alt: [A("<sup>n</sup>&radic;", "root(")] }),
-      k("&sum;", "sum_", { cls: "tpl", alt: [A("&prod;", "product_")] }),
-      k("&int;", "integral_", { cls: "tpl" }),
-      k("lim", "lim_", { cls: "tpl" }),
-      k("<span class=\"pk-bin\">(<span><i>n</i><i>k</i></span>)</span>", "binom(", { cls: "tpl", title: "Binomial" }),
-      act("Home", "home", { rep: false }), act("End", "end"),
-      act("&#x232B;", "backspace", { w: 1.5, rep: true, title: "Backspace" }),
-    ],
-    [act("abc", "layer:abc", { w: 1.6 }), act("&alpha;&beta;", "layer:greek", { w: 1.4 }), { l: "space", t: " ", w: 4, cls: "space" }, act("&#x21B5;", "enter", { w: 1.6, title: "New line" })],
-  ].filter((_, i, a) => !(wide && i === a.length - 1)).map((r, i, a) => (wide && i === a.length - 1 ? [...r.slice(0, 5), act("&alpha;&beta;", "layer:greek", { title: "Greek letters" }), ...r.slice(5)] : r));
+  ];
+  if (!wide) rows.push([
+    act("abc", "layer:abc", { w: 1.5, title: "Letters" }), act("&alpha;&beta;", "layer:greek", { w: 1.5, title: "Greek letters" }),
+    k(",", ",", { alt: [A(";", ";"), A("|", "|")] }), { l: "space", t: " ", w: 2, cls: "space" }, bsp(), ent(),
+  ]);
+  return rows;
 }
 
-function greekRows(caps: boolean): Key[][] {
+// Functions and templates, opened by the func key. Everything the old math layer typed is here or on the pad.
+function funcRows(wide = false): Key[][] {
+  const fnk = (name: string, alt: Alt[] = []) => k(name, name + "(", { cls: "fnname", alt });
+  const rows: Key[][] = [
+    [fnk("sin", [A("sinh", "sinh("), A("arcsin", "arcsin(")]), fnk("cos", [A("cosh", "cosh("), A("arccos", "arccos(")]), fnk("tan", [A("tanh", "tanh("), A("arctan", "arctan(")]),
+      fnk("ln"), fnk("log", [A("log<sub>b</sub>", "log_")]), fnk("exp")],
+    [fnk("arcsin"), fnk("arccos"), fnk("arctan"), fnk("sinh"), fnk("cosh"), fnk("tanh")],
+    [
+      k("&sum;", "sum_", { cls: "tpl", title: "Sum", alt: [A("&prod;", "product_")] }),
+      k("&prod;", "product_", { cls: "tpl", title: "Product" }),
+      k("&int;", "integral_", { cls: "tpl", title: "Integral", alt: [A("&#x222C;", "integral.double_"), A("&#x222E;", "integral.cont_")] }),
+      k("lim", "lim_", { cls: "tpl", title: "Limit" }),
+      k("<span class=\"pk-bin\">(<span><i>n</i><i>k</i></span>)</span>", "binom(", { cls: "tpl", title: "Binomial" }),
+      k("<sup>n</sup>&radic;", "root(", { cls: "tpl", title: "Nth root" }),
+    ],
+    [
+      k("&part;", "partial", { alt: [A("&nabla;", "nabla"), A("d", "dif ")] }),
+      k("&infin;", "oo", { alt: [A("&empty;", "emptyset")] }),
+      k("&nabla;", "nabla"), k("!", "!", { alt: [A("&ne;", "!=")] }),
+      k("&rarr;", "->", { alt: [A("&rArr;", "=>"), A("&larr;", "<-"), A("&hArr;", "<=>"), A("&#x21A6;", "|->")] }),
+      k("&ne;", "!="),
+    ],
+  ];
+  const last: Key[] = [act("123", "layer:math", { w: 1.6, title: "Back to the math pad" }), k("&asymp;", "approx"), act("Home", "home"), act("End", "end")];
+  if (!wide) last.push(bsp(), ent(1.2));
+  rows.push(last);
+  return rows;
+}
+
+function greekRows(caps: boolean, wide = false): Key[][] {
   const list = caps ? GREEK_UP : GREEK_LOW;
   const keys = list.map(([l, n]) => k(l, n, { cls: "gr", title: n }));
   const rows: Key[][] = [keys.slice(0, 8), keys.slice(8, 16)];
   const last = keys.slice(16);
   rows.push([act("&#x21E7;", "gcaps", { w: 1.5, cls: caps ? "fn shift on" : "fn shift" }), ...last, act("&#x232B;", "backspace", { w: 1.5, rep: true, title: "Backspace" })]);
   rows.push([act("abc", "layer:abc", { w: 1.6 }), act("123", "layer:math", { w: 1.4 }), { l: "space", t: " ", w: 3.4, cls: "space" }, act("&#x21B5;", "enter", { w: 1.5, title: "New line" })]);
+  if (wide) rows[rows.length - 1].shift();
   return rows;
 }
 
@@ -137,7 +186,9 @@ export function createPhone(editor: Editor, root: HTMLElement, fab: HTMLElement,
   let on = false;
   let shift: 0 | 1 | 2 = 0;      // off, one-shot, caps lock
   let gcaps = false;
-  let layer: "abc" | "math" | "greek" = "abc";
+  type Layer = "abc" | "math" | "func" | "greek";
+  let layer: Layer = "math";
+  let lastKind: Layer | "" = "";
   let wide = false;
   let hidden = false;
   let lastShift = 0;
@@ -172,9 +223,9 @@ export function createPhone(editor: Editor, root: HTMLElement, fab: HTMLElement,
     }
     return f;
   };
-  const panelEl = (l: "abc" | "math" | "greek") => {
+  const panelEl = (l: Layer) => {
     const p = document.createElement("div"); p.className = "pk-panel pk-" + l;
-    p.append(rowsEl(l === "abc" ? abcRows(shift > 0) : l === "math" ? mathRows(wide) : greekRows(gcaps)));
+    p.append(rowsEl(l === "abc" ? abcRows(shift > 0, wide) : l === "math" ? padRows(wide) : l === "func" ? funcRows(wide) : greekRows(gcaps, wide)));
     return p;
   };
   const stripRow = () => { const d = document.createElement("div"); d.className = "pk-row"; for (const key of STRIP) d.append(keyEl(key)); return d; };
@@ -186,9 +237,9 @@ export function createPhone(editor: Editor, root: HTMLElement, fab: HTMLElement,
     stripEl.replaceChildren(stripRow());
     mainEl.replaceChildren();
     if (wide) {
-      // abc and math side by side; the right panel switches between math and Greek
+      // abc and the math pad side by side; the right panel switches between the pad, functions and Greek
       mainEl.append(panelEl("abc"));
-      mainEl.append(panelEl(layer === "greek" ? "greek" : "math"));
+      mainEl.append(panelEl(layer === "greek" || layer === "func" ? layer : "math"));
     } else mainEl.append(panelEl(layer));
     lastWide = wide;
   };
@@ -199,7 +250,7 @@ export function createPhone(editor: Editor, root: HTMLElement, fab: HTMLElement,
     if (alt) { editor.typeText(alt.t); return; }
     if (key.a) {
       const a = key.a;
-      if (a.startsWith("layer:")) { layer = a.slice(6) as any; render(); return; }
+      if (a.startsWith("layer:")) { layer = a.slice(6) as Layer; render(); return; }
       if (a === "shift") {
         const now = Date.now();
         if (shift === 2) shift = 0; else if (shift === 1 && now - lastShift < 450) shift = 2; else shift = shift ? 0 : 1;
@@ -303,6 +354,21 @@ export function createPhone(editor: Editor, root: HTMLElement, fab: HTMLElement,
   root.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("pointerdown", (e) => { if (!popup.hidden && !(e.target as HTMLElement).closest?.(".pk-pop")) closePopup(); }, true);
 
+  // ---- automatic layer: abc on a prose line, the math pad on a math line ----
+  // Only a change of the caret line's kind picks a layer, so a layer chosen by hand stays while the caret moves between
+  // lines of one kind. An empty line is a math line; typing "> " turns it into a prose line and switches to abc then.
+  const kindOfLine = (text: string): Layer => (lineKind(text) !== "math" || text.startsWith("> ") || text.startsWith(">> ") ? "abc" : "math");
+  const followCaret = () => {
+    if (!on) return;
+    const st = editor.view.state;
+    const kind = kindOfLine(st.doc.lineAt(st.selection.main.head).text);
+    if (kind === lastKind) return;
+    lastKind = kind;
+    if (innerWidth >= 700) return; // both layouts are on screen in the wide variant
+    if (layer !== kind) { layer = kind; if (!hidden) render(); }
+  };
+  editor.onCaret(followCaret);
+
   // ---- docking ----
   const reveal = () => {
     requestAnimationFrame(() => {
@@ -316,6 +382,7 @@ export function createPhone(editor: Editor, root: HTMLElement, fab: HTMLElement,
     root.hidden = !on || hidden;
     fab.hidden = !on || !hidden;
     editor.setPhoneInput(on);
+    lastKind = ""; followCaret();
     if (on && !hidden) render();
     onChange(on);
     reveal();

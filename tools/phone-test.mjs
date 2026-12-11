@@ -75,12 +75,20 @@ try {
 
   const layerOf = () => P.evaluate(() => { const p = document.querySelector(".pk-panel"); return p ? p.className.replace("pk-panel pk-", "") : ""; });
   const tapK = async (k) => { await P.locator(`#pk .pk-key[data-k="${k}"]`).first().tap(); };
-  const want = async (l) => { if ((await layerOf()) !== l) { await tapK("layer:" + l); } };
+  const want = async (l) => {
+    if ((await layerOf()) === l) return;
+    if ((l === "func" || (await layerOf()) === "func") && l !== "math" && (await layerOf()) !== "math") await tapK("layer:math");
+    if ((await layerOf()) === l) return;
+    if ((await layerOf()) !== l) await tapK("layer:" + l);
+  };
+  const has = (k) => P.locator(`#pk .pk-panel .pk-key[data-k="${k}"]`).count();
+  // a key by its typed text, from whichever layer has it (math pad first, then func, then abc)
+  const anyKey = async (k) => { for (const l of ["math", "func", "abc"]) { await want(l); if (await has(k)) { await tapK(k); return; } } throw new Error("no key " + k); };
   const key = async (c) => {
     if (/[A-Z]/.test(c)) { await want("abc"); await tapK("shift"); await tapK(c); return; }
     if (/[a-z]/.test(c)) { await want("abc"); await tapK(c); return; }
     if (c === " ") { await tapK(" "); return; }
-    await want("math"); await tapK(c);
+    await anyKey(c);
   };
   // one step: [phone taps, desktop physical keys]
   const typed = (s) => [...s].map((c) => ({ tap: () => key(c), phys: (p) => p.keyboard.type(c) }));
@@ -99,9 +107,21 @@ try {
     },
     phys: (p) => p.keyboard.type(text),
   });
+  // a key by its data-k on a given layer; physical text defaults to the key text
+  const on = (l, k, text = k) => ({ tap: async () => { await want(l); await tapK(k); }, phys: (p) => p.keyboard.type(text) });
   const scenarios = {
+    "abc layer ^ and _": [on("abc", "x"), on("abc", "^"), on("abc", "a"), on("abc", "_"), on("abc", "i")],
+    "abc layer ^ then letters": [on("abc", "a"), on("abc", "^"), on("abc", "n"), press("Right", undefined, "ArrowRight"), on("abc", "_"), on("abc", "k")],
+    "math pad: x, x2, +, 1, /, 2": [on("math", "x"), on("math", "^2"), on("math", "+"), on("math", "1"), on("math", "/"), on("math", "2")].map((st, i) => i === 1 ? { ...st, phys: (p) => p.keyboard.type("^2") } : st),
+    "math pad: xn, 3, right, +, y": [on("math", "x"), on("math", "^"), on("math", "3"), { tap: async () => { await tapK("right"); }, phys: (p) => p.keyboard.press("ArrowRight") }, on("math", "+"), on("math", "y")],
+    "math pad: subscript, tab": [on("math", "x"), on("math", "_"), on("math", "1"), press("Tab"), on("math", "="), on("math", "2")],
+    "math pad: sqrt, abs, pi, e, div": [on("math", "sqrt("), on("math", "pi"), press("Tab"), on("math", "+"), on("math", "abs("), on("math", "e"), press("Tab"), on("math", "div"), on("math", "<="), on("math", ">=")],
+    "math pad: brackets and comparison": [on("math", "("), on("math", "x"), on("math", ")"), on("math", "<"), on("math", "7"), on("math", ">"), on("math", "0"), on("math", "."), on("math", "5"), on("math", "*"), on("math", "-")],
+    "math pad: arrows, backspace, enter, no layer switch": [on("math", "1"), on("math", "/"), on("math", "2"), { tap: async () => { await tapK("left"); }, phys: (p) => p.keyboard.press("ArrowLeft") }, press("Backspace", () => tapK("backspace"), "Backspace"), press("Enter", () => tapK("enter"), "Enter"), on("math", "3")],
+    "func panel: sin, ln, sum, integral": [on("func", "sin("), ...typed("x"), on("func", "ln("), ...typed("x"), on("func", "sum_"), ...typed("n=1^N")],
+    "func panel: root, product, Home, End": [on("func", "root("), on("math", "3"), press("Tab"), on("math", "x"), on("func", "product_"), on("func", "home", ""), on("func", "end", "")].map((st) => st),
     "x^2+y^2=1": typed("x^2+y^2=1"),
-    "sum_n=1^N a_n": [{ tap: async () => { await want("math"); await tapK("sum_"); }, phys: (p) => p.keyboard.type("sum_") }, ...typed("n=1^N a_n")],
+    "sum_n=1^N a_n": [{ tap: async () => { await want("func"); await tapK("sum_"); }, phys: (p) => p.keyboard.type("sum_") }, ...typed("n=1^N a_n")],
     "fraction 1/2, Tab, x": [...typed("1/2"), press("Tab"), ...typed("x")],
     "fraction then arrow keys": [...typed("1/x"), press("Right", undefined, "ArrowRight"), ...typed("+y"), press("Left", () => tapK("left"), "ArrowLeft"), press("Up", () => tapK("up"), "ArrowUp")],
     "greek alpha then x": [greek("alpha"), ...typed("x"), greek("Omega"), ...typed("^2")],
@@ -112,16 +132,16 @@ try {
     "templates": [
       { tap: async () => { await want("math"); await tapK("sqrt("); }, phys: (p) => p.keyboard.type("sqrt(") }, ...typed("x"),
       press("Tab"), ...typed("+"),
-      { tap: async () => { await want("math"); await tapK("lim_"); }, phys: (p) => p.keyboard.type("lim_") }, ...typed("n"),
-      { tap: async () => { await want("math"); await tapK("->"); }, phys: (p) => p.keyboard.type("->") }, { tap: async () => { await want("math"); await tapK("oo"); }, phys: (p) => p.keyboard.type("oo") },
+      { tap: async () => { await want("func"); await tapK("lim_"); }, phys: (p) => p.keyboard.type("lim_") }, ...typed("n"),
+      { tap: async () => { await want("func"); await tapK("->"); }, phys: (p) => p.keyboard.type("->") }, { tap: async () => { await want("func"); await tapK("oo"); }, phys: (p) => p.keyboard.type("oo") },
     ],
     "integral, binom, partial": [
-      { tap: async () => { await want("math"); await tapK("integral_"); }, phys: (p) => p.keyboard.type("integral_") }, ...typed("0^1"),
-      { tap: async () => { await want("math"); await tapK("binom("); }, phys: (p) => p.keyboard.type("binom(") }, ...typed("n"),
-      { tap: async () => { await want("math"); await tapK("partial"); }, phys: (p) => p.keyboard.type("partial") }, ...typed("x"),
+      { tap: async () => { await want("func"); await tapK("integral_"); }, phys: (p) => p.keyboard.type("integral_") }, ...typed("0^1"),
+      { tap: async () => { await want("func"); await tapK("binom("); }, phys: (p) => p.keyboard.type("binom(") }, ...typed("n"),
+      { tap: async () => { await want("func"); await tapK("partial"); }, phys: (p) => p.keyboard.type("partial") }, ...typed("x"),
     ],
     "operators": [{ tap: async () => { await want("math"); await tapK("<="); }, phys: (p) => p.keyboard.type("<=") }, { tap: async () => { await want("math"); await tapK(">="); }, phys: (p) => p.keyboard.type(">=") },
-      { tap: async () => { await want("math"); await tapK("!="); }, phys: (p) => p.keyboard.type("!=") }, ...typed("a<b>c!,.*")],
+      { tap: async () => { await want("func"); await tapK("!="); }, phys: (p) => p.keyboard.type("!=") }, ...typed("a<b>c!,.*")],
     "prose line": [...typed("> hello World"), press("Backspace", () => tapK("backspace"), "Backspace")],
     "capitals and caps lock": [
       { tap: async () => { await want("abc"); await tapK("shift"); await tapK("shift"); }, phys: () => {} },
@@ -129,7 +149,7 @@ try {
       { tap: async () => { await tapK("shift"); }, phys: () => {} }, ...typed("d"),
     ],
     "long press = gives !=": [...typed("a"), longp("=", "!=", "!="), ...typed("b")],
-    "long press ^ gives ^2": [...typed("x"), longp("^", "^2", "^2")],
+    "long press ^ gives ^T": [...typed("x"), longp("^", "^T", "^T")],
     "long press + gives plus-minus": [...typed("a"), longp("+", "+-", "+-")],
     "long press letter gives Greek": [{
       tap: async () => {
@@ -146,6 +166,7 @@ try {
     await E(desk.page, "e.setDoc(''); e.view.focus()");
     await E(P, "e.setDoc('')");
     for (const s of steps) { await s.phys(desk.page); await s.tap(); }
+    if (name.includes("Home")) { await desk.page.keyboard.press("Home"); await desk.page.keyboard.press("End"); }
     await settle(P); await settle(desk.page);
     const [a, b] = [await doc(P), await doc(desk.page)];
     const [ha, hb] = [await head(P), await head(desk.page)];
@@ -156,7 +177,7 @@ try {
   // ---- every key renders (no typst error) ----
   {
     const items = new Set();
-    for (const l of ["abc", "math", "greek"]) {
+    for (const l of ["abc", "math", "func", "greek"]) {
       await want(l);
       for (const k of await P.locator("#pk .pk-panel .pk-key").evaluateAll((els) => els.map((e) => [e.dataset.k, e.dataset.alt]))) items.add(k[0]);
     }
@@ -166,9 +187,11 @@ try {
       const keys = [...document.querySelectorAll("#pk .pk-panel .pk-key")].filter((e) => e._key?.alt?.length);
       return keys.flatMap((e) => e._key.alt.map((a) => a.t));
     });
+    await want("func");
+    const altsFunc = await P.evaluate(() => [...document.querySelectorAll("#pk .pk-panel .pk-key")].filter((e) => e._key?.alt?.length).flatMap((e) => e._key.alt.map((a) => a.t)));
     await want("abc");
     const altsAbc = await P.evaluate(() => [...document.querySelectorAll("#pk .pk-panel .pk-key")].filter((e) => e._key?.alt?.length).flatMap((e) => e._key.alt.map((a) => a.t)));
-    const texts = [...new Set([...items, ...alts, ...altsAbc])].filter((t) => t && !/^(layer:|shift$|gcaps$|backspace$|enter$|hide$|undo$|redo$|left$|right$|up$|down$|tab$|raw$|home$|end$)/.test(t));
+    const texts = [...new Set([...items, ...alts, ...altsFunc, ...altsAbc])].filter((t) => t && !/^(layer:|shift$|gcaps$|backspace$|enter$|hide$|undo$|redo$|left$|right$|up$|down$|tab$|raw$|home$|end$)/.test(t));
     // render check in one document: one line per key text
     await E(P, "e.setDoc(a[0].map((t) => t + ' x').join('\\n'))", texts);
     await P.waitForTimeout(2500);
@@ -219,12 +242,71 @@ try {
     ok(kh >= 40, `keys are at least 40px tall (${kh})`);
   }
 
+  // ---- automatic layer choice ----
+  {
+    const goto = async (n) => { await E(P, "e.view.dispatch({selection:{anchor:e.view.state.doc.line(a[0]).from}}); e.view.focus()", n); await P.waitForTimeout(60); };
+    const gotoEnd = async (n) => { await E(P, "e.view.dispatch({selection:{anchor:e.view.state.doc.line(a[0]).to}}); e.view.focus()", n); await P.waitForTimeout(60); };
+    await E(P, "e.setDoc(a[0])", "> hello there\nx=1\ny=2\n\n# Title\n>> strict text\nz=3\n> more prose");
+    await goto(1); ok((await layerOf()) === "abc", "auto: a > line shows abc");
+    await goto(2); ok((await layerOf()) === "math", "auto: a math line shows the math pad");
+    await goto(4); ok((await layerOf()) === "math", "auto: an empty line is a math line (math pad)");
+    await goto(5); ok((await layerOf()) === "abc", "auto: a heading counts as prose (abc)");
+    await goto(6); ok((await layerOf()) === "abc", "auto: a >> line shows abc");
+    await goto(7); ok((await layerOf()) === "math", "auto: back on a math line, the math pad");
+    // manual: abc on a math line sticks over other math lines
+    await want("abc");
+    await goto(3); ok((await layerOf()) === "abc", "manual: abc chosen on a math line stays on the next math line");
+    await goto(7); ok((await layerOf()) === "abc", "manual: ... and on another math line");
+    await goto(8); ok((await layerOf()) === "abc", "manual: ... and on a prose line");
+    await goto(7); ok((await layerOf()) === "math", "manual: moving to a math line from prose resets to the math pad");
+    // manual: math on a prose line sticks over other prose lines
+    await goto(1); ok((await layerOf()) === "abc", "auto: prose line again");
+    await want("math");
+    await goto(6); ok((await layerOf()) === "math", "manual: the pad chosen on a prose line stays on another prose line");
+    await goto(8); ok((await layerOf()) === "math", "manual: ... still");
+    await goto(2); ok((await layerOf()) === "math", "manual: ... and on a math line");
+    await goto(1); ok((await layerOf()) === "abc", "manual: moving back to prose picks abc");
+    // moving within one line does not flip the layer
+    await want("math"); await gotoEnd(1); ok((await layerOf()) === "math", "manual: moving inside a line keeps the chosen layer");
+    // greek is left when the kind changes
+    await want("greek"); await goto(2); ok((await layerOf()) === "math", "auto: Greek is left for the pad when the caret reaches a math line");
+    // typing "> " on an empty line
+    await E(P, "e.setDoc(a[0])", "x=1\n");
+    await E(P, "e.view.dispatch({selection:{anchor:e.view.state.doc.length}}); e.view.focus()");
+    await P.waitForTimeout(60);
+    ok((await layerOf()) === "math", "typing > : empty line starts on the math pad");
+    await tapK(">"); await P.waitForTimeout(60);
+    ok((await layerOf()) === "math", "typing > : after the > alone the pad stays (the line is not prose yet)");
+    await tapK(" "); await P.waitForTimeout(60);
+    ok((await layerOf()) === "abc", "typing > : after the space the line is prose and abc shows");
+    await key("h"); await key("i");
+    ok((await doc(P)) === "x=1\n> hi", "typing > : text is \"x=1 / > hi\" (" + JSON.stringify(await doc(P)) + ")");
+    await tapK("enter"); await P.waitForTimeout(60);
+    ok((await layerOf()) === "math", "an Enter that leaves an empty line gives the math pad");
+    // func panel
+    await want("math"); await tapK("layer:func");
+    ok((await layerOf()) === "func", "func key opens the function panel");
+    ok((await has("sin(")) === 1 && (await has("sum_")) === 1 && (await has("integral_")) === 1 && (await has("lim_")) === 1 && (await has("binom(")) === 1 && (await has("root(")) === 1 && (await has("ln(")) === 1, "func panel has sin ln sum integral lim binom root");
+    await tapK("layer:math");
+    ok((await layerOf()) === "math", "func panel: 123 returns to the pad");
+    // the pad reaches everything without switching
+    await want("math");
+    for (const k of ["left", "right", "tab", "backspace", "enter", "x", "y", "pi", "e", "^2", "^", "_", "/", "sqrt(", "(", ")", "abs(", "<", ">", "<=", ">=", "=", "+", "-", "*", "div", ".", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "layer:abc", "layer:greek", "layer:func"])
+      if (!(await has(k))) ok(false, "math pad lacks key " + k);
+    ok(true, "math pad has every planned key");
+    await want("abc");
+    ok((await has("^")) === 1 && (await has("_")) === 1, "abc layer has ^ and _");
+    const w = await P.evaluate(() => ["^", "_"].map((k) => document.querySelector(`#pk .pk-key[data-k="${k}"]`).getBoundingClientRect().width));
+    ok(w.every((x) => x >= 30), "abc ^ and _ keys are at least 30px wide on this phone (" + w.map(Math.round) + ")");
+  }
+
   // ---- layers, screenshots, geometry ----
   await E(P, "e.setDoc(a[0])", "x^2+y^2=1");
   await P.waitForTimeout(800);
   await want("abc"); await shot(P, "abc");
   await tapK("shift"); await shot(P, "abc-shift"); await tapK("shift"); await tapK("shift");
   await want("math"); await shot(P, "math");
+  await want("func"); await shot(P, "func");
   await want("greek"); await shot(P, "greek");
   await tapK("gcaps"); await shot(P, "greek-caps"); await tapK("gcaps");
   // popup
@@ -277,6 +359,7 @@ try {
   // ---- other sizes ----
   const sizes = {
     "360x740": { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+    "390x844": { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     "landscape": { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     "tablet": { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     "tablet-landscape": { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
@@ -299,11 +382,22 @@ try {
     ok(g.minH >= 40 && !g.over && g.scrollW <= g.vh * 10 && g.scrollW <= (o.viewport.width + 1), `${name}: keys >= 40px tall (${g.minH}), none off-screen, no horizontal overflow, min key width ${Math.round(g.minW)}, wide=${g.wide}, keyboard ${Math.round(g.pkH)}px of ${g.vh}px`);
     ok(g.caretBottom <= g.pkTop + 1, `${name}: caret above the keyboard`);
     await shot(page, name);
-    if (name === "360x740") {
-      await page.locator('#pk .pk-key[data-k="layer:math"]').first().tap(); await page.waitForTimeout(100); await shot(page, "360-math");
-      await page.locator('#pk .pk-key[data-k="layer:greek"]').first().tap(); await page.waitForTimeout(100); await shot(page, "360-greek");
+    // the last line is empty (math): the pad shows; abc is one tap away
+    const lay = () => page.evaluate(() => [...document.querySelectorAll("#pk .pk-panel")].map((p) => p.className.replace("pk-panel pk-", "")).join("+"));
+    const tp = async (k) => { await page.locator(`#pk .pk-key[data-k="${k}"]`).first().tap(); await page.waitForTimeout(100); };
+    if (g.wide) {
+      ok((await lay()) === "abc+math", `${name}: wide shows abc and the math pad side by side (${await lay()})`);
+      await shot(page, name + "-math");
+      await tp("layer:func"); ok((await lay()) === "abc+func", `${name}: wide func panel on the right (${await lay()})`); await shot(page, name + "-func");
+      await tp("layer:math"); await tp("layer:greek"); ok((await lay()) === "abc+greek", `${name}: wide Greek on the right`); await shot(page, name + "-greek");
+      await tp("layer:math"); ok((await lay()) === "abc+math", `${name}: wide back to the pad`);
+    } else {
+      ok((await lay()) === "math", `${name}: the pad shows on the empty line (${await lay()})`);
+      await shot(page, name + "-math");
+      await tp("layer:func"); await shot(page, name + "-func"); await tp("layer:math");
+      await tp("layer:abc"); ok((await lay()) === "abc", `${name}: abc key switches by hand`); await shot(page, name + "-abc");
+      await tp("layer:greek"); await shot(page, name + "-greek");
     }
-    if (g.wide) { await page.locator('#pk .pk-key[data-k="layer:greek"]').first().tap(); await page.waitForTimeout(100); await shot(page, name + "-greek"); }
     await ctx.close();
   }
 } finally { server.kill(); await browser.close(); }

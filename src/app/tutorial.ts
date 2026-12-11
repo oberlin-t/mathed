@@ -70,7 +70,10 @@ alpha^2 + beta^2 = gamma^2
 >> The File menu downloads a .math file. A .math file is plain text, and Emacs can read it too. The File menu also opens such a file.
 
 # 9. Phone and tablet
->> Phone mode is in the View menu. It replaces the system keyboard with a math keyboard that has letters, symbols and Greek letters. Long-press a key for variants.
+>> Phone mode is in the View menu. It replaces the system keyboard with a keyboard that has two main layouts.
+>> The abc layout is for prose. It has the letters, a ^ key and a _ key. The math pad is for math. It has a number pad with the operators, and keys for x, y, x squared, powers, subscripts, fractions, roots, brackets, absolute value, pi and the comparison signs. The f(x) key opens functions and templates such as sin, sum, integral, limit and binomial. The math pad also has arrows, Tab, Backspace and Enter.
+>> The keyboard picks a layout for you. When the caret is on a prose line, it shows abc. When the caret is on a math line, it shows the math pad. Type "> " on an empty line and the keyboard switches to abc. If you choose a layout yourself, it stays until the caret moves to a line of the other kind. The abc key, the 123 key and the Greek key change the layout by hand.
+>> On a tablet, abc and the math pad show side by side. Long-press a key for variants.
 >> The Ink key lets a finger draw. With Ink off, a finger scrolls. A stylus always draws.
 
 # 10. Home-row keys
